@@ -1,5 +1,7 @@
 package io.github.sarrdai.familysupport.core
 
+import org.junit.Assert.assertTrue
+import org.json.JSONObject
 import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -43,5 +45,17 @@ class MessageTest {
     fun invalidControlMessagesAreIgnored() {
         for (json in listOf("", "garbage", "{}", """{"kind":"nope"}""", """{"kind":"key","key":"Power"}""", """{"kind":"gesture","strokes":[["x",1,2]]}"""))
             assertNull(ControlMessage.parse(json))
+    }
+
+    @Test
+    fun envelopeIsCompletePeerJsOffer() {
+        val envelope = JSONObject(PeerJsEnvelope.wrap("fs-1", "secret"))
+        assertEquals("OFFER", envelope.getString("type"))
+        assertEquals("fs-1", envelope.getString("dst"))
+        val payload = envelope.getJSONObject("payload")
+        assertEquals("offer", payload.getJSONObject("sdp").getString("type"))
+        for (field in listOf("type", "connectionId", "label", "reliable", "serialization")) assertTrue(field, payload.has(field))
+        assertEquals("secret", PeerJsEnvelope.unwrap(envelope))
+        assertNull(PeerJsEnvelope.unwrap(JSONObject("""{"payload":{"c":"old"}}""")))
     }
 }

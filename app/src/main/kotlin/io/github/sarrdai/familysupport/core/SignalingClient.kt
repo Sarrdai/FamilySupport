@@ -49,8 +49,7 @@ class SignalingClient(serverUrl: String, ticket: SessionTicket, role: PeerRole, 
     }
 
     fun send(destination: String, message: SignalMessage) = thread.execute {
-        val envelope = JSONObject().put("type", "OFFER").put("dst", destination)
-            .put("payload", JSONObject().put("c", cipher.encrypt(message))).toString()
+        val envelope = PeerJsEnvelope.wrap(destination, cipher.encrypt(message))
         if (online) {
             socket?.send(envelope)
         } else {
@@ -102,7 +101,7 @@ class SignalingClient(serverUrl: String, ticket: SessionTicket, role: PeerRole, 
             "OPEN" -> goOnline()
             "EXPIRE" -> listener.onPeerUnavailable()
             "ID-TAKEN", "ERROR" -> socket?.cancel()
-            "OFFER" -> envelope.optJSONObject("payload")?.optString("c")?.let(cipher::decrypt)
+            "OFFER" -> PeerJsEnvelope.unwrap(envelope)?.let(cipher::decrypt)
                 ?.let { listener.onMessage(envelope.optString("src"), it) }
         }
     }
