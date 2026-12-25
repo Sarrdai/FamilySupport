@@ -57,7 +57,7 @@
   <string name="key_notifications">Benachrichtigungen</string>
   <string name="type_text">Text eingeben</string>
   <string name="type_hint">Zuerst drüben das Textfeld antippen</string>
-  <string name="type_insert">Einfügen</string>
+  <string name="type_insert">Senden</string>
   <string name="type_backspace">⌫</string>
   <string name="type_enter">Enter</string>
   <string name="done">Fertig</string>
