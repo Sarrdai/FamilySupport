@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>FamilySupport</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 18px/1.5 system-ui, sans-serif; max-width: 26rem; margin: 0 auto; padding: 3rem 1.5rem; text-align: center; }
+  a.button { display: block; margin: 2rem 0; padding: 1rem; border-radius: .75rem; background: #00796b; color: #fff; text-decoration: none; font-weight: 600; }
+  a.button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  small { opacity: .75; }
+</style>
+</head>
+<body>
+<h1>FamilySupport</h1>
+<div id="valid" hidden>
+  <p>Jemand bittet dich um Hilfe mit seinem Handy.</p>
+  <a class="button" id="open">In FamilySupport öffnen</a>
+  <small>Passiert nichts? Dann ist die App hier noch nicht installiert. Installiere sie und tippe erneut auf den Knopf.</small>
+</div>
+<p id="invalid">Dieser Link ist unvollständig. Bitte lass dir einen neuen schicken.</p>
+<script>
+  // The token stays in the URL fragment, which is never transmitted to the web server.
+  function update() {
+    const token = location.hash.slice(1);
+    const ok = /^[A-Za-z0-9_-]{22}$/.test(token);
+    document.getElementById('valid').hidden = !ok;
+    document.getElementById('invalid').hidden = ok;
+    if (ok)
+      document.getElementById('open').href =
+        `intent://join/${token}#Intent;scheme=familysupport;package=io.github.sarrdai.familysupport;end`;
+  }
+  addEventListener('hashchange', update);
+  update();
+</script>
+</body>
+</html>

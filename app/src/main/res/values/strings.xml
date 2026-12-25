@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">FamilySupport</string>
+  <string name="cancel">Abbrechen</string>
+
+  <string name="host_title">Hilfe bekommen</string>
+  <string name="host_hint">Lass diesen Code scannen oder verschicke den Link. Wer ihn öffnet, sieht deinen Bildschirm und kann dein Gerät bedienen.</string>
+  <string name="qr_description">QR-Code zum Verbinden</string>
+  <string name="send_link">Link senden</string>
+  <string name="new_link">Neuer Link</string>
+  <string name="stop_sharing">Freigabe beenden</string>
+  <string name="link_message">Bitte hilf mir mit meinem Handy. Öffne diesen Link mit FamilySupport:\n%1$s</string>
+  <string name="valid_until">Gültig bis %1$s Uhr</string>
+  <string name="valid_during_session">Gültig bis 30 Minuten nach Ende der Sitzung</string>
+  <string name="state_offline">Verbindung zum Vermittlungsserver wird aufgebaut …</string>
+  <string name="state_ready">Bereit – Code scannen lassen oder Link senden</string>
+  <string name="state_waiting">Freigabe aktiv – warte auf Unterstützung</string>
+  <string name="state_consent">Jemand möchte helfen – bitte Bildschirmfreigabe bestätigen</string>
+  <string name="state_connecting">Unterstützung verbindet sich …</string>
+  <string name="state_connected">Unterstützung ist verbunden</string>
+  <string name="control_missing">Fernsteuerung ist noch nicht eingerichtet. Dein Bildschirm ist sichtbar, kann aber nicht bedient werden.</string>
+  <string name="control_setup">Fernsteuerung einrichten</string>
+  <string name="control_setup_text">Einmalig nötig:\n\n1. „Einstellungen öffnen“ antippen\n2. FamilySupport in der Liste (evtl. unter „Installierte Apps“) auswählen\n3. Einschalten und bestätigen\n\nIst der Schalter ausgegraut („Eingeschränkte Einstellung“)? Dann über „App-Info“ oben rechts im Menü ⋮ „Eingeschränkte Einstellungen zulassen“ wählen und erneut versuchen.</string>
+  <string name="open_settings">Einstellungen öffnen</string>
+  <string name="app_info">App-Info</string>
+  <string name="consent_denied">Ohne Bildschirmfreigabe kann niemand helfen.</string>
+
+  <string name="supporter_title">Jemandem helfen</string>
+  <string name="scan_code">QR-Code scannen</string>
+  <string name="paste_link">Link einfügen</string>
+  <string name="connect">Verbinden</string>
+  <string name="invalid_link">Das ist kein gültiger FamilySupport-Link.</string>
+  <string name="own_link">Das ist der Link dieses Geräts.</string>
+  <string name="scan_failed">Scannen nicht möglich: %1$s</string>
+
+  <string name="sup_signaling">Vermittlungsserver wird kontaktiert …</string>
+  <string name="sup_joining">Verbindung wird aufgebaut …</string>
+  <string name="sup_unavailable">Das andere Gerät ist nicht erreichbar.\nIst FamilySupport dort geöffnet? Möglicherweise ist der Link abgelaufen.</string>
+  <string name="sup_pending">Auf dem anderen Gerät muss jetzt die Bildschirmfreigabe bestätigt werden …</string>
+  <string name="sup_busy">Das andere Gerät ist bereits verbunden. Neuer Versuch läuft …</string>
+  <string name="sup_no_route">Direkte Verbindung noch nicht möglich. Neuer Versuch läuft …\nAm besten auf beiden Geräten WLAN verwenden.</string>
+  <string name="sup_reconnecting">Verbindung unterbrochen. Neuer Versuch läuft …</string>
+  <string name="sup_connected">Verbunden</string>
+  <string name="sup_ended">Die Sitzung wurde beendet.</string>
+  <string name="sup_no_control">Nur Ansicht: Auf dem anderen Gerät ist die Fernsteuerung noch nicht eingerichtet.</string>
+  <string name="disconnect">Verbindung beenden</string>
+  <string name="bubble">Minimieren; gedrückt halten für Menü</string>
+  <string name="bubble_hint">Blase antippen: minimieren. Gedrückt halten: Menü. Ziehen: verschieben.</string>
+  <string name="bubble_restore">FamilySupport wieder öffnen</string>
+  <string name="overlay_title">Blase zum Zurückkehren</string>
+  <string name="overlay_text">Damit nach dem Minimieren eine Blase sichtbar bleibt, erlaube FamilySupport das Einblenden über anderen Apps. Ohne sie kommst du über die Benachrichtigung zurück.</string>
+  <string name="overlay_allow">Erlauben</string>
+  <string name="overlay_skip">Ohne Blase</string>
+  <string name="key_back">Zurück</string>
+  <string name="key_home">Startbildschirm</string>
+  <string name="key_recents">Letzte Apps</string>
+  <string name="key_notifications">Benachrichtigungen</string>
+  <string name="type_text">Text eingeben</string>
+  <string name="type_hint">Zuerst drüben das Textfeld antippen</string>
+  <string name="type_insert">Einfügen</string>
+  <string name="type_backspace">⌫</string>
+  <string name="type_enter">Enter</string>
+  <string name="done">Fertig</string>
+
+  <string name="channel_session">Laufende Sitzung</string>
+  <string name="channel_alert">Unterstützung verbunden</string>
+  <string name="alert_connected">Jemand sieht jetzt deinen Bildschirm</string>
+  <string name="supporter_running">Fernunterstützung läuft – tippen zum Öffnen</string>
+  <string name="accessibility_summary">Bedienung durch deine Unterstützung</string>
+  <string name="accessibility_description">Erlaubt der Person, der du deinen Link oder QR-Code gegeben hast, dieses Gerät während einer FamilySupport-Sitzung zu bedienen: tippen, wischen und Text eingeben. Außerhalb einer Sitzung ist die Funktion untätig.</string>
+</resources>

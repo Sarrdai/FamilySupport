@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true" android:fillViewport="true">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
+    <TextView android:text="@string/host_title" android:textAppearance="@android:style/TextAppearance.DeviceDefault.Large"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <TextView android:text="@string/host_hint" android:gravity="center" android:layout_marginTop="8dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <ImageView android:id="@+id/qr" android:layout_width="240dp" android:layout_height="240dp" android:layout_marginTop="16dp"
+        android:background="@android:color/white" android:contentDescription="@string/qr_description" />
+    <TextView android:id="@+id/validity" android:layout_marginTop="8dp"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/state" android:gravity="center" android:textStyle="bold" android:layout_marginTop="8dp"
+        android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <Button android:id="@+id/send_link" android:text="@string/send_link" android:layout_marginTop="12dp"
+        android:layout_width="match_parent" android:layout_height="56dp" />
+    <Button android:id="@+id/stop_sharing" android:text="@string/stop_sharing" android:visibility="gone"
+        android:layout_width="match_parent" android:layout_height="56dp" />
+    <Button android:id="@+id/new_link" android:text="@string/new_link" style="?android:attr/borderlessButtonStyle"
+        android:layout_width="wrap_content" android:layout_height="48dp" />
+    <LinearLayout android:id="@+id/control_panel" android:orientation="vertical" android:layout_marginTop="8dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+      <TextView android:text="@string/control_missing" android:gravity="center"
+          android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <Button android:id="@+id/control_setup" android:text="@string/control_setup"
+          android:layout_width="match_parent" android:layout_height="56dp" />
+    </LinearLayout>
+    <View android:background="?android:attr/listDivider" android:layout_marginTop="20dp" android:layout_marginBottom="20dp"
+        android:layout_width="match_parent" android:layout_height="1dp" />
+    <TextView android:text="@string/supporter_title" android:textAppearance="@android:style/TextAppearance.DeviceDefault.Large"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <Button android:id="@+id/scan_code" android:text="@string/scan_code" android:layout_marginTop="8dp"
+        android:layout_width="match_parent" android:layout_height="56dp" />
+    <Button android:id="@+id/paste_link" android:text="@string/paste_link"
+        android:layout_width="match_parent" android:layout_height="56dp" />
+  </LinearLayout>
+</ScrollView>

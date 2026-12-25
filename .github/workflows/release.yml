@@ -1,0 +1,77 @@
+name: Release
+
+# Runs only when started manually: Actions > Release > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, e.g. 1.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate version
+        run: |
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]] \
+            || { echo "::error::Version must look like 1.2.0"; exit 1; }
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Release v$VERSION already exists"; exit 1
+          fi
+          # Android only installs updates with an increasing version code.
+          IFS=. read -r major minor patch <<< "$VERSION"
+          echo "VERSION_CODE=$((major * 1000000 + minor * 1000 + patch))" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          touch notes.md
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            base64 -d <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/release.keystore"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key configured (see README). Using a throwaway key."
+            password=$(openssl rand -hex 16)
+            echo "::add-mask::$password"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" -storetype PKCS12 -storepass "$password" \
+              -alias familysupport -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=FamilySupport"
+            echo "KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
+            echo "> Mit einem Einmal-Schlüssel signiert: Vor der Installation muss eine vorhandene Version deinstalliert werden." > notes.md
+          fi
+
+      - name: Build APKs
+        run: |
+          KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" \
+            ./gradlew testDebugUnitTest assembleRelease -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "FamilySupport-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "FamilySupport-$VERSION-32bit.apk"
+
+      - name: Create release
+        run: |
+          {
+            echo "**FamilySupport-$VERSION.apk** passt für fast alle Geräte; die Variante *32bit* nur für ältere, auf denen sie sich nicht installieren lässt."
+            echo
+          } | cat - notes.md > body.md
+          gh release create "v$VERSION" "FamilySupport-$VERSION.apk" "FamilySupport-$VERSION-32bit.apk" \
+            --target "$GITHUB_SHA" --title "FamilySupport $VERSION" --notes-file body.md --generate-notes
