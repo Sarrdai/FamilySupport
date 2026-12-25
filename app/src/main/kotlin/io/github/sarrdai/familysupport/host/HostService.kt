@@ -42,7 +42,12 @@ class HostService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0,
         )
         val grant = intent?.let { IntentCompat.getParcelableExtra(it, EXTRA_GRANT, Intent::class.java) }
-        if (grant != null) HostController.startSharing(grant) else stopSelf()
+        try {
+            if (grant != null) HostController.startSharing(grant) else stopSelf()
+        } catch (_: SecurityException) {
+            // The system withdrew the permission in the meantime, e.g. because a previous capture ended just now.
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 

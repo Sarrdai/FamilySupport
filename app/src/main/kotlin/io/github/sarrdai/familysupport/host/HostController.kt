@@ -112,6 +112,7 @@ object HostController {
         goOnline()
         closePeer(notify = true)
         capture?.stop()
+        capture = null
         capture = ScreenCapture(projectionGrant, ::stopSharing)
         if (cpuLock == null) cpuLock = acquireLock(PowerManager.PARTIAL_WAKE_LOCK)
         tickets.extend()
@@ -182,7 +183,8 @@ object HostController {
         when {
             // The supporter did not hear from us, probably because messages were lost.
             peer != null && from == caller -> sentToCaller.forEach { signaling?.send(from.source, it) }
-            peer != null && from.source != caller?.source ->
+            // An interrupted connection is probably the same supporter whose app was restarted.
+            peer?.interruptedForMs == 0L && from.source != caller?.source ->
                 signaling?.send(from.source, SignalMessage(SignalKind.Busy, from.connection))
             isSharing -> connect(from)
             else -> {

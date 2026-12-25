@@ -120,6 +120,9 @@ class MainActivity : Activity() {
                 HostState.Connected -> R.string.state_connected
             },
         )
+        // A new link ends the session, and the supporter could lock themselves out with a stray tap.
+        findViewById<View>(R.id.new_link).visibility =
+            if (HostController.state == HostState.Connected) View.GONE else View.VISIBLE
         stopButton.visibility = if (HostController.isSharing) View.VISIBLE else View.GONE
         controlPanel.visibility = if (RemoteControlService.instance == null) View.VISIBLE else View.GONE
         if (current == HostState.ConsentNeeded) requestCaptureConsent()

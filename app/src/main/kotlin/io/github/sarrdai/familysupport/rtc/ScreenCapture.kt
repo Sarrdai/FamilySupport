@@ -41,17 +41,22 @@ class ScreenCapture(projectionGrant: Intent, onRevoked: () -> Unit) {
     }
 
     val track: VideoTrack
+    private val stopRefreshing: () -> Unit
 
     init {
         capturer.initialize(texture, App.context, source.capturerObserver)
         capturer.startCapture(size.width, size.height, FRAMES_PER_SECOND)
         track = RtcRuntime.factory.createVideoTrack("screen", source)
         displays.registerDisplayListener(rotationListener, null)
+        // Android delivers frames only when the screen changes. Repeating the last one lets a supporter who joins
+        // or loses packets while the screen is static see it nevertheless.
+        stopRefreshing = MainThread.every(REFRESH_MS, texture::forceFrame)
     }
 
     fun stop() {
         if (stopped) return
         stopped = true
+        stopRefreshing()
         displays.unregisterDisplayListener(rotationListener)
         capturer.stopCapture()
         capturer.dispose()
@@ -64,5 +69,6 @@ class ScreenCapture(projectionGrant: Intent, onRevoked: () -> Unit) {
 
     private companion object {
         const val FRAMES_PER_SECOND = 30
+        const val REFRESH_MS = 500L
     }
 }

@@ -102,8 +102,9 @@ class RemoteControlService : AccessibilityService() {
 
     private fun usesGestureNavigation() = Settings.Secure.getInt(contentResolver, "navigation_mode", 0) == 2
 
+    // Nodes come from a cache that misses text changes, including our own; without a refresh, edits would undo each other.
     private fun focusedField(): AccessibilityNodeInfo? =
-        findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+        findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.refresh() && it.isEditable }
 
     /** @param edit receives content, selection start and end; returns the new content and cursor position */
     private fun editFocusedField(edit: (String, Int, Int) -> Pair<String, Int>) {
