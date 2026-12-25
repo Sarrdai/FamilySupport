@@ -10,7 +10,7 @@
   <string name="send_link">Link senden</string>
   <string name="new_link">Neuer Link</string>
   <string name="stop_sharing">Freigabe beenden</string>
-  <string name="link_message">Bitte hilf mir mit meinem Handy. Kopiere diese Nachricht und tippe in der App FamilySupport auf „Link einfügen“:\n%1$s</string>
+  <string name="link_message">Bitte hilf mir mit meinem Handy. Öffne diesen Link, das geht am Handy oder am PC. Alternativ in der App FamilySupport auf „Link einfügen“ tippen:\n%1$s</string>
   <string name="valid_until">Gültig bis %1$s Uhr</string>
   <string name="valid_during_session">Gültig bis 30 Minuten nach Ende der Sitzung</string>
   <string name="state_offline">Verbindung wird vorbereitet …</string>

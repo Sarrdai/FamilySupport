@@ -22,5 +22,6 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      - run: node --test web-test/*.mjs
       # The release variant is included because code shrinking can fail on its own.
       - run: ./gradlew testDebugUnitTest lintDebug assembleRelease

@@ -26,6 +26,19 @@ Eine App für beide Seiten (Android 8 oder neuer), geschrieben in Kotlin mit Web
 | Blase antippen | App minimieren, die Sitzung läuft weiter; erneut antippen holt sie zurück |
 | Blase gedrückt halten | Menü: Systemtasten, Texteingabe, Verbindung beenden |
 
+**Helfen im Browser**
+
+Der Link öffnet eine Seite, auf der man auch ohne App helfen kann, zum Beispiel am PC. Sie bedient sich wie die App; zusätzlich gilt:
+
+| Eingabe | Wirkung |
+|---|---|
+| Tastatur, Einfügen mit Strg+V | Text im ausgewählten Feld des anderen Geräts |
+| Mausrad | Scrollen |
+| Rechte Maustaste, Esc | Zurück |
+| Blase | Menü: Systemtasten, Texteingabe, Vollbild, kleines Fenster, Verbindung beenden |
+
+Hilfe *bekommen* geht nur mit der App, denn Browser dürfen das Handy nicht bedienen.
+
 ## Gültigkeit der Links
 
 Ein Link gilt während der Sitzung und 30 Minuten darüber hinaus; unbenutzt ebenfalls 30 Minuten.
@@ -44,9 +57,10 @@ Grenzen: Ohne Relay kommt in manchen Mobilfunk- oder Firmennetzen keine Verbindu
 Geschützte Inhalte, etwa in vielen Banking-Apps, zeigt Android in der Übertragung schwarz an.
 Ab Android 15 beendet das Sperren des Bildschirms die Freigabe.
 
-## Link-Seite
+## Web-Version und Link-Seite
 
-Messenger machen nur `https`-Links antippbar. Der Link führt deshalb auf die statische Seite in `docs/`, die die App öffnet.
+Messenger machen nur `https`-Links antippbar. Der Link führt deshalb auf die statische Seite in `docs/`. Sie öffnet die App oder verbindet direkt im Browser;
+der Schlüssel im Link wird dabei nicht an GitHub übertragen.
 Dafür einmalig GitHub Pages einschalten: *Settings → Pages → Branch `main`, Ordner `/docs`*
 (bei privaten Repositories nur mit bezahltem GitHub-Plan). Für eine andere Adresse `joinHost` und `joinPath` in `app/build.gradle.kts` anpassen.
 
@@ -68,6 +82,7 @@ Voraussetzungen: JDK 21 und Android SDK (am einfachsten über Android Studio).
 
 ```sh
 ./gradlew testDebugUnitTest lintDebug
+node --test web-test/*.mjs               # Web-Version
 ./gradlew installDebug                   # angeschlossenes Gerät
 ./gradlew installDebug -Pabis=x86_64     # Emulator
 ```
@@ -80,3 +95,4 @@ Eigener Vermittlungsserver ([PeerServer](https://github.com/peers/peerjs-server)
 | `rtc` | WebRTC-Verbindung und Bildschirmaufnahme |
 | `host` | Gerät, das Hilfe bekommt: Freigabe und Fernsteuerung |
 | `supporter` | Gerät, das hilft: Anzeige, Touch-Weitergabe, Blase |
+| `docs/` | Web-Version der helfenden Seite: `core.js` Protokoll, `app.js` Oberfläche |
