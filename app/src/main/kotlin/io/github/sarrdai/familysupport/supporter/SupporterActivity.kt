@@ -3,6 +3,7 @@ package io.github.sarrdai.familysupport.supporter
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -11,17 +12,16 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.annotation.StringRes
+import androidx.annotation.LayoutRes
 import androidx.core.net.toUri
 import io.github.sarrdai.familysupport.Preferences
 import io.github.sarrdai.familysupport.R
@@ -226,55 +226,46 @@ class SupporterActivity : Activity() {
     }
 
     private fun showMenu() {
-        val entries = listOf(
-            R.string.key_back to { press(RemoteKey.Back) },
-            R.string.key_home to { press(RemoteKey.Home) },
-            R.string.key_recents to { press(RemoteKey.Recents) },
-            R.string.key_notifications to { press(RemoteKey.Notifications) },
-            R.string.type_text to ::showTextInput,
-            R.string.disconnect to SupporterController::end,
-        )
-        AlertDialog.Builder(this)
-            .setItems(entries.map { getString(it.first) }.toTypedArray()) { _, which -> entries[which].second() }
-            .show()
+        val sheet = showSheet(R.layout.sheet_menu)
+        fun onClick(id: Int, action: () -> Unit) = sheet.findViewById<View>(id).setOnClickListener {
+            sheet.dismiss()
+            action()
+        }
+        onClick(R.id.menu_back) { press(RemoteKey.Back) }
+        onClick(R.id.menu_home) { press(RemoteKey.Home) }
+        onClick(R.id.menu_recents) { press(RemoteKey.Recents) }
+        onClick(R.id.menu_notifications) { press(RemoteKey.Notifications) }
+        onClick(R.id.menu_text, ::showTextInput)
+        onClick(R.id.menu_disconnect, SupporterController::end)
     }
 
     private fun showTextInput() {
-        val input = EditText(this).apply { setHint(R.string.type_hint) }
-        val buttons = LinearLayout(this)
-        fun addButton(@StringRes text: Int, action: () -> Unit) = buttons.addView(
-            Button(this).apply {
-                setText(text)
-                setOnClickListener { action() }
-            },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-        )
-        addButton(R.string.type_insert) {
+        val sheet = showSheet(R.layout.sheet_text)
+        val input = sheet.findViewById<EditText>(R.id.input)
+        sheet.findViewById<View>(R.id.type_insert).setOnClickListener {
             SupporterController.send(ControlMessage.Text(input.text.toString()))
             input.text.clear()
         }
-        addButton(R.string.type_backspace) { press(RemoteKey.Backspace) }
-        addButton(R.string.type_enter) { press(RemoteKey.Enter) }
-
-        val padding = (20 * resources.displayMetrics.density).toInt()
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding, padding, 0)
-            addView(input)
-            addView(buttons)
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.type_text)
-            .setView(content)
-            .setNegativeButton(R.string.done, null)
-            .create()
-        dialog.window?.run {
+        sheet.findViewById<View>(R.id.type_backspace).setOnClickListener { press(RemoteKey.Backspace) }
+        sheet.findViewById<View>(R.id.type_enter).setOnClickListener { press(RemoteKey.Enter) }
+        sheet.window?.run {
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-            // Keeps the remote text field visible behind the dialog.
+            // Keeps the remote text field visible behind the sheet.
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
-        dialog.show()
         input.requestFocus()
+    }
+
+    private fun showSheet(@LayoutRes layout: Int) = Dialog(this, R.style.SheetTheme).apply {
+        setContentView(layout)
+        setCanceledOnTouchOutside(true)
+        window?.run {
+            setGravity(Gravity.BOTTOM)
+            val margin = (12 * resources.displayMetrics.density).toInt()
+            decorView.setPadding(margin, margin, margin, margin)
+            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+        }
+        show()
     }
 
     companion object {

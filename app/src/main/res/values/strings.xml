@@ -4,7 +4,8 @@
   <string name="cancel">Abbrechen</string>
 
   <string name="host_title">Hilfe bekommen</string>
-  <string name="host_hint">Lass diesen Code scannen oder verschicke den Link. Wer ihn öffnet, sieht deinen Bildschirm und kann dein Gerät bedienen.</string>
+  <string name="host_hint">Lass diesen Code scannen oder sende den Link. Wer ihn hat, kann nach deiner Zustimmung deinen Bildschirm sehen und bedienen.</string>
+  <string name="host_hint_connected">Dein Bildschirm wird gerade geteilt. Du kannst andere Apps öffnen, die Verbindung bleibt bestehen.</string>
   <string name="qr_description">QR-Code zum Verbinden</string>
   <string name="send_link">Link senden</string>
   <string name="new_link">Neuer Link</string>
@@ -12,20 +13,23 @@
   <string name="link_message">Bitte hilf mir mit meinem Handy. Kopiere diese Nachricht und tippe in der App FamilySupport auf „Link einfügen“:\n%1$s</string>
   <string name="valid_until">Gültig bis %1$s Uhr</string>
   <string name="valid_during_session">Gültig bis 30 Minuten nach Ende der Sitzung</string>
-  <string name="state_offline">Verbindung zum Vermittlungsserver wird aufgebaut …</string>
-  <string name="state_ready">Bereit – Code scannen lassen oder Link senden</string>
-  <string name="state_waiting">Freigabe aktiv – warte auf Unterstützung</string>
-  <string name="state_consent">Jemand möchte helfen – bitte Bildschirmfreigabe bestätigen</string>
+  <string name="state_offline">Verbindung wird vorbereitet …</string>
+  <string name="state_ready">Bereit</string>
+  <string name="state_waiting">Warte auf Unterstützung</string>
+  <string name="state_consent">Bitte Freigabe bestätigen</string>
   <string name="state_connecting">Unterstützung verbindet sich …</string>
   <string name="state_connected">Unterstützung ist verbunden</string>
-  <string name="control_missing">Fernsteuerung ist noch nicht eingerichtet. Dein Bildschirm ist sichtbar, kann aber nicht bedient werden.</string>
+  <string name="control_missing">Bisher kann dein Bildschirm nur angesehen werden. Damit jemand für dich tippen kann, ist einmalig eine Einstellung nötig.</string>
   <string name="control_setup">Fernsteuerung einrichten</string>
+  <string name="control_start">Jetzt einrichten</string>
   <string name="control_setup_text">Einmalig nötig:\n\n1. „Einstellungen öffnen“ antippen\n2. FamilySupport in der Liste (evtl. unter „Installierte Apps“) auswählen\n3. Einschalten und bestätigen\n\nIst der Schalter ausgegraut („Eingeschränkte Einstellung“)? Dann über „App-Info“ oben rechts im Menü ⋮ „Eingeschränkte Einstellungen zulassen“ wählen und erneut versuchen.</string>
   <string name="open_settings">Einstellungen öffnen</string>
   <string name="app_info">App-Info</string>
   <string name="consent_denied">Ohne Bildschirmfreigabe kann niemand helfen.</string>
 
   <string name="supporter_title">Jemandem helfen</string>
+  <string name="supporter_hint">Verbinde dich mit dem Handy, das Hilfe braucht.</string>
+  <string name="paste_hint">Nachricht oder Link einfügen</string>
   <string name="scan_code">QR-Code scannen</string>
   <string name="paste_link">Link einfügen</string>
   <string name="connect">Verbinden</string>
@@ -52,15 +56,15 @@
   <string name="overlay_allow">Erlauben</string>
   <string name="overlay_skip">Ohne Blase</string>
   <string name="key_back">Zurück</string>
-  <string name="key_home">Startbildschirm</string>
+  <string name="key_home">Start</string>
   <string name="key_recents">Letzte Apps</string>
   <string name="key_notifications">Benachrichtigungen</string>
+  <string name="key_notifications_short">Meldungen</string>
   <string name="type_text">Text eingeben</string>
   <string name="type_hint">Zuerst drüben das Textfeld antippen</string>
   <string name="type_insert">Senden</string>
-  <string name="type_backspace">⌫</string>
+  <string name="type_backspace">Zeichen löschen</string>
   <string name="type_enter">Enter</string>
-  <string name="done">Fertig</string>
 
   <string name="channel_session">Laufende Sitzung</string>
   <string name="channel_alert">Unterstützung verbunden</string>

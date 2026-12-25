@@ -2,21 +2,23 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="MergeRootFrame" android:id="@+id/container"
     android:layout_width="match_parent" android:layout_height="match_parent">
-  <org.webrtc.SurfaceViewRenderer android:id="@+id/video" android:layout_gravity="center"
-      android:layout_width="wrap_content" android:layout_height="wrap_content" />
-  <LinearLayout android:id="@+id/status_panel" android:orientation="vertical" android:gravity="center" android:padding="32dp"
-      android:background="#B0000000" android:clickable="true" android:layout_width="match_parent" android:layout_height="match_parent">
-    <ProgressBar android:layout_width="wrap_content" android:layout_height="wrap_content" />
-    <TextView android:id="@+id/status" android:gravity="center" android:textColor="@android:color/white" android:textSize="18sp"
-        android:layout_margin="24dp" android:accessibilityLiveRegion="polite"
-        android:layout_width="wrap_content" android:layout_height="wrap_content" />
-    <Button android:id="@+id/cancel" android:text="@string/cancel"
-        android:layout_width="wrap_content" android:layout_height="56dp" />
-  </LinearLayout>
-  <TextView android:id="@+id/notice" android:text="@string/sup_no_control" android:visibility="gone" android:gravity="center"
-      android:textColor="@android:color/white" android:background="#B0000000" android:padding="8dp" android:layout_gravity="bottom"
-      android:layout_width="match_parent" android:layout_height="wrap_content" />
-  <ImageView android:id="@+id/bubble" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp"
+  <org.webrtc.SurfaceViewRenderer android:id="@+id/video" android:layout_gravity="center" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+  <FrameLayout android:id="@+id/status_panel" android:background="#99000000" android:clickable="true"
+      android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout style="@style/Card" android:gravity="center_horizontal" android:layout_gravity="center"
+        android:layout_width="312dp" android:layout_height="wrap_content">
+      <ProgressBar android:indeterminateTint="@color/primary" android:layout_marginTop="8dp"
+          android:layout_width="48dp" android:layout_height="48dp" />
+      <TextView android:id="@+id/status" style="@style/Text.Body" android:textColor="@color/on_surface" android:textSize="16sp"
+          android:gravity="center" android:layout_marginTop="24dp" android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <io.github.sarrdai.familysupport.IconButton android:id="@+id/cancel" style="@style/Button.Tonal" android:text="@string/cancel" android:layout_marginTop="24dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+  </FrameLayout>
+  <TextView android:id="@+id/notice" style="@style/Text.Body" android:textColor="@color/on_tertiary_container"
+      android:text="@string/sup_no_control" android:background="@drawable/card_accent" android:visibility="gone"
+      android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="12dp" android:paddingBottom="12dp"
+      android:layout_margin="16dp" android:layout_gravity="bottom|center_horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+  <ImageView android:id="@+id/bubble" android:layout_width="@dimen/bubble" android:layout_height="@dimen/bubble" android:padding="@dimen/bubble_padding"
       android:src="@drawable/ic_support" android:background="@drawable/bubble_background" android:elevation="6dp"
-      android:contentDescription="@string/bubble" />
+      android:tint="@color/on_primary" android:contentDescription="@string/bubble" />
 </FrameLayout>

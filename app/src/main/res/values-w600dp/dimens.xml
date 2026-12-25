@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Keeps the cards at a comfortable width on tablets and in landscape. -->
+  <dimen name="side_margin">104dp</dimen>
+</resources>

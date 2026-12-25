@@ -1,38 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true" android:fillViewport="true">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
-    <TextView android:text="@string/host_title" android:textAppearance="@android:style/TextAppearance.DeviceDefault.Large"
-        android:layout_width="wrap_content" android:layout_height="wrap_content" />
-    <TextView android:text="@string/host_hint" android:gravity="center" android:layout_marginTop="8dp"
-        android:layout_width="match_parent" android:layout_height="wrap_content" />
-    <ImageView android:id="@+id/qr" android:layout_width="240dp" android:layout_height="240dp" android:layout_marginTop="16dp"
-        android:background="@android:color/white" android:contentDescription="@string/qr_description" />
-    <TextView android:id="@+id/validity" android:layout_marginTop="8dp"
-        android:layout_width="wrap_content" android:layout_height="wrap_content" />
-    <TextView android:id="@+id/state" android:gravity="center" android:textStyle="bold" android:layout_marginTop="8dp"
-        android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content" />
-    <Button android:id="@+id/send_link" android:text="@string/send_link" android:layout_marginTop="12dp"
-        android:layout_width="match_parent" android:layout_height="56dp" />
-    <Button android:id="@+id/stop_sharing" android:text="@string/stop_sharing" android:visibility="gone"
-        android:layout_width="match_parent" android:layout_height="56dp" />
-    <Button android:id="@+id/new_link" android:text="@string/new_link" style="?android:attr/borderlessButtonStyle"
-        android:layout_width="wrap_content" android:layout_height="48dp" />
-    <LinearLayout android:id="@+id/control_panel" android:orientation="vertical" android:layout_marginTop="8dp"
-        android:layout_width="match_parent" android:layout_height="wrap_content">
-      <TextView android:text="@string/control_missing" android:gravity="center"
-          android:layout_width="match_parent" android:layout_height="wrap_content" />
-      <Button android:id="@+id/control_setup" android:text="@string/control_setup"
-          android:layout_width="match_parent" android:layout_height="56dp" />
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fitsSystemWindows="true" android:clipToPadding="false" android:scrollbars="none">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+      android:paddingStart="@dimen/side_margin" android:paddingEnd="@dimen/side_margin" android:paddingTop="24dp" android:paddingBottom="24dp">
+    <TextView style="@style/Text.Display" android:text="@string/app_name" android:accessibilityHeading="true" tools:targetApi="28"
+        android:layout_marginStart="8dp" android:layout_marginBottom="20dp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+
+    <LinearLayout style="@style/Card" android:gravity="center_horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+      <TextView style="@style/Text.Title" android:text="@string/host_title" android:accessibilityHeading="true" tools:targetApi="28" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <TextView android:id="@+id/hint" style="@style/Text.Body" android:text="@string/host_hint" android:layout_marginTop="6dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <ImageView android:id="@+id/qr" android:background="@drawable/qr_frame" android:padding="8dp" android:layout_marginTop="20dp"
+          android:contentDescription="@string/qr_description" android:layout_width="232dp" android:layout_height="232dp" />
+      <TextView android:id="@+id/state" style="@style/Text.Label" android:textColor="@color/on_secondary_container"
+          android:background="@drawable/pill" android:gravity="center_vertical" android:minHeight="40dp"
+          android:paddingStart="16dp" android:paddingEnd="18dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+          android:drawableStart="@drawable/dot" android:drawablePadding="10dp" android:layout_marginTop="20dp"
+          android:accessibilityLiveRegion="polite" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+      <TextView android:id="@+id/validity" style="@style/Text.Body" android:gravity="center" android:layout_marginTop="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+      <io.github.sarrdai.familysupport.IconButton android:id="@+id/send_link" style="@style/Button.Filled" android:text="@string/send_link"
+          android:drawableStart="@drawable/ic_share" android:layout_marginTop="20dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <io.github.sarrdai.familysupport.IconButton android:id="@+id/stop_sharing" style="@style/Button.Danger" android:text="@string/stop_sharing"
+          android:drawableStart="@drawable/ic_close" android:layout_marginTop="12dp" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <io.github.sarrdai.familysupport.IconButton android:id="@+id/new_link" style="@style/Button.Text" android:text="@string/new_link"
+          android:drawableStart="@drawable/ic_refresh" android:layout_marginTop="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
     </LinearLayout>
-    <View android:background="?android:attr/listDivider" android:layout_marginTop="20dp" android:layout_marginBottom="20dp"
-        android:layout_width="match_parent" android:layout_height="1dp" />
-    <TextView android:text="@string/supporter_title" android:textAppearance="@android:style/TextAppearance.DeviceDefault.Large"
-        android:layout_width="wrap_content" android:layout_height="wrap_content" />
-    <Button android:id="@+id/scan_code" android:text="@string/scan_code" android:layout_marginTop="8dp"
-        android:layout_width="match_parent" android:layout_height="56dp" />
-    <Button android:id="@+id/paste_link" android:text="@string/paste_link"
-        android:layout_width="match_parent" android:layout_height="56dp" />
+
+    <LinearLayout android:id="@+id/control_panel" style="@style/Card" android:background="@drawable/card_accent" android:layout_marginTop="12dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+      <TextView style="@style/Text.Title" android:text="@string/control_setup" android:textColor="@color/on_tertiary_container" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <TextView style="@style/Text.Body" android:text="@string/control_missing" android:textColor="@color/on_tertiary_container"
+          android:layout_marginTop="6dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <io.github.sarrdai.familysupport.IconButton android:id="@+id/control_setup" style="@style/Button.Filled" android:text="@string/control_start"
+          android:drawableStart="@drawable/ic_touch" android:layout_marginTop="16dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <LinearLayout style="@style/Card" android:layout_marginTop="12dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+      <TextView style="@style/Text.Title" android:text="@string/supporter_title" android:accessibilityHeading="true" tools:targetApi="28" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <TextView style="@style/Text.Body" android:text="@string/supporter_hint" android:layout_marginTop="6dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <io.github.sarrdai.familysupport.IconButton android:id="@+id/scan_code" style="@style/Button.Tonal" android:text="@string/scan_code"
+          android:drawableStart="@drawable/ic_scan" android:layout_marginTop="16dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <io.github.sarrdai.familysupport.IconButton android:id="@+id/paste_link" style="@style/Button.Tonal" android:text="@string/paste_link"
+          android:drawableStart="@drawable/ic_link" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
   </LinearLayout>
 </ScrollView>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+  <LinearLayout android:orientation="horizontal" android:baselineAligned="false" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:orientation="vertical" android:gravity="center_horizontal"
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+      <ImageButton android:id="@+id/menu_back" style="@style/RoundButton" android:src="@drawable/ic_back" android:contentDescription="@string/key_back" />
+      <TextView style="@style/Text.Body" android:text="@string/key_back" android:textSize="12sp" android:gravity="center"
+          android:importantForAccessibility="no" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:gravity="center_horizontal"
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+      <ImageButton android:id="@+id/menu_home" style="@style/RoundButton" android:src="@drawable/ic_home" android:contentDescription="@string/key_home" />
+      <TextView style="@style/Text.Body" android:text="@string/key_home" android:textSize="12sp" android:gravity="center"
+          android:importantForAccessibility="no" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:gravity="center_horizontal"
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+      <ImageButton android:id="@+id/menu_recents" style="@style/RoundButton" android:src="@drawable/ic_recents" android:contentDescription="@string/key_recents" />
+      <TextView style="@style/Text.Body" android:text="@string/key_recents" android:textSize="12sp" android:gravity="center"
+          android:importantForAccessibility="no" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:gravity="center_horizontal"
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+      <ImageButton android:id="@+id/menu_notifications" style="@style/RoundButton" android:src="@drawable/ic_notifications" android:contentDescription="@string/key_notifications" />
+      <TextView style="@style/Text.Body" android:text="@string/key_notifications_short" android:textSize="12sp" android:gravity="center"
+          android:importantForAccessibility="no" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+  </LinearLayout>
+  <io.github.sarrdai.familysupport.IconButton android:id="@+id/menu_text" style="@style/Button.Tonal" android:text="@string/type_text"
+      android:drawableStart="@drawable/ic_keyboard" android:layout_marginTop="24dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+  <io.github.sarrdai.familysupport.IconButton android:id="@+id/menu_disconnect" style="@style/Button.Danger" android:text="@string/disconnect"
+      android:drawableStart="@drawable/ic_close" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+</LinearLayout>

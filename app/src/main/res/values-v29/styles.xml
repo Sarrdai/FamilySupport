@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="BaseTheme" parent="@android:style/Theme.DeviceDefault.DayNight" />
+  <style name="BaseTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+    <item name="android:windowLightNavigationBar">@bool/light_bars</item>
+    <item name="android:navigationBarColor">@color/background</item>
+  </style>
 </resources>

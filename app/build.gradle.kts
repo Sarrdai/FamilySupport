@@ -64,6 +64,8 @@ android {
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi", "ChromeOsAbiSupport")
         // Suggests a folder name for the adaptive icon that the resource compiler rejects.
         disable += "ObsoleteSdkInt"
+        // The icons are the official Material ones.
+        disable += "VectorPath"
     }
 }
 

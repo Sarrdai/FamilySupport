@@ -40,6 +40,7 @@ object Notifications {
         )
         return Notification.Builder(service, SESSION_CHANNEL)
             .setSmallIcon(R.drawable.ic_support)
+            .setColor(service.getColor(R.color.primary))
             .setContentTitle(service.getString(R.string.app_name))
             .setContentText(service.getString(text))
             .setContentIntent(open)
@@ -55,6 +56,7 @@ object Notifications {
         ALERT_ID,
         Notification.Builder(context, ALERT_CHANNEL)
             .setSmallIcon(R.drawable.ic_support)
+            .setColor(context.getColor(R.color.primary))
             .setContentTitle(context.getString(R.string.channel_alert))
             .setContentText(context.getString(R.string.alert_connected))
             .setTimeoutAfter(10_000)

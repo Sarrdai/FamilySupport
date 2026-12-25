@@ -104,11 +104,11 @@ class OverlayBubble(context: Context, restore: () -> Unit) {
     private val view = ImageView(context)
 
     init {
-        val density = context.resources.displayMetrics.density
-        val size = (52 * density).toInt()
-        val padding = (12 * density).toInt()
+        val size = context.resources.getDimensionPixelSize(R.dimen.bubble)
+        val padding = context.resources.getDimensionPixelSize(R.dimen.bubble_padding)
         view.contentDescription = context.getString(R.string.bubble_restore)
         view.setImageResource(R.drawable.ic_support)
+        view.imageTintList = context.getColorStateList(R.color.on_primary)
         view.setBackgroundResource(R.drawable.bubble_background)
         view.setPadding(padding, padding, padding, padding)
 

@@ -6,6 +6,7 @@ import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -41,6 +42,7 @@ import java.util.Date
 
 /** Start screen: offers the own QR code and link, or opens somebody else's. */
 class MainActivity : Activity() {
+    private lateinit var hint: TextView
     private lateinit var qr: ImageView
     private lateinit var validity: TextView
     private lateinit var state: TextView
@@ -56,6 +58,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         sendLinkAfterConsent = savedInstanceState?.getBoolean(KEY_SEND_LINK) == true
+        hint = findViewById(R.id.hint)
         qr = findViewById(R.id.qr)
         validity = findViewById(R.id.validity)
         state = findViewById(R.id.state)
@@ -120,9 +123,22 @@ class MainActivity : Activity() {
                 HostState.Connected -> R.string.state_connected
             },
         )
-        // A new link ends the session, and the supporter could lock themselves out with a stray tap.
-        findViewById<View>(R.id.new_link).visibility =
-            if (HostController.state == HostState.Connected) View.GONE else View.VISIBLE
+        state.compoundDrawableTintList = ColorStateList.valueOf(
+            getColor(
+                when (current) {
+                    HostState.Ready, HostState.Connected -> R.color.success
+                    HostState.Offline -> R.color.on_surface_variant
+                    else -> R.color.primary
+                },
+            ),
+        )
+        // Inviting somebody makes no sense during a session. A new link would even end it, and the supporter could
+        // lock themselves out with a stray tap.
+        hint.setText(if (current == HostState.Connected) R.string.host_hint_connected else R.string.host_hint)
+        val inviting = if (current == HostState.Connected) View.GONE else View.VISIBLE
+        qr.visibility = inviting
+        findViewById<View>(R.id.send_link).visibility = inviting
+        findViewById<View>(R.id.new_link).visibility = inviting
         stopButton.visibility = if (HostController.isSharing) View.VISIBLE else View.GONE
         controlPanel.visibility = if (RemoteControlService.instance == null) View.VISIBLE else View.GONE
         if (current == HostState.ConsentNeeded) requestCaptureConsent()
@@ -216,10 +232,11 @@ class MainActivity : Activity() {
             LinkActivity.openSession(this, copied)
             return
         }
-        val input = EditText(this)
+        val content = layoutInflater.inflate(R.layout.dialog_link, null)
+        val input = content.findViewById<EditText>(R.id.input)
         AlertDialog.Builder(this)
             .setTitle(R.string.paste_link)
-            .setView(input)
+            .setView(content)
             .setPositiveButton(R.string.connect) { _, _ -> LinkActivity.openSession(this, input.text.toString()) }
             .setNegativeButton(R.string.cancel, null)
             .show()

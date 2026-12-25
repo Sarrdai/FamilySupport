@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="16dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+  <EditText android:id="@+id/input" android:background="@drawable/field" android:textColor="@color/on_surface"
+      android:textColorHint="@color/on_surface_variant" android:textSize="16sp" android:minHeight="56dp" android:maxLines="4"
+      android:hint="@string/paste_hint" android:inputType="textUri|textMultiLine" android:importantForAutofill="no" android:layout_width="match_parent" android:layout_height="wrap_content" />
+</FrameLayout>
