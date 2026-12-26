@@ -85,13 +85,77 @@ Dafür einmalig GitHub Pages einschalten: *Settings → Pages → Branch `main`,
 
 *Actions → Release → Run workflow*, Version eingeben. Pushes und Pull Requests werden nur gebaut und getestet.
 
-Damit sich neue Versionen über alte installieren lassen, einmalig einen festen Signaturschlüssel hinterlegen und gut sichern:
+### Fester Signaturschlüssel (einmalig)
 
-```sh
-keytool -genkeypair -keystore release.keystore -storetype PKCS12 -alias familysupport -keyalg RSA -keysize 3072 -validity 10000
-base64 -w0 release.keystore | gh secret set ANDROID_KEYSTORE_BASE64
-gh secret set ANDROID_KEYSTORE_PASSWORD
+Ohne ihn signiert jedes Release mit einem Einmal-Schlüssel, und vor jedem Update muss die App deinstalliert werden.
+Die Anleitung funktioniert auf jedem Windows-PC ohne Vorkenntnisse. Es wird nichts installiert, Administratorrechte sind
+nicht nötig. Dauer: etwa zehn Minuten.
+
+> **Der Schlüssel ist geheim.** Wer Datei und Passwort hat, kann gefälschte Updates signieren. Beides nie ins Repository
+> laden und nicht per Chat oder E-Mail verschicken. Geht der Schlüssel verloren, sind keine Updates mehr möglich, nur eine Neuinstallation.
+
+**1. Schlüssel erzeugen**
+
+Startmenü öffnen, `PowerShell` eintippen und *Windows PowerShell* starten. Diesen Block vollständig kopieren, mit einem
+Rechtsklick in das Fenster einfügen und Enter drücken. Warnt Windows vor dem Einfügen mehrerer Zeilen, *Trotzdem einfügen* wählen.
+
+```powershell
+$folder = Join-Path $env:USERPROFILE 'FamilySupport-Schluessel'
+$java = Join-Path $env:TEMP 'familysupport-java'
+New-Item -ItemType Directory -Force $folder, $java | Out-Null
+[Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+$ProgressPreference = 'SilentlyContinue'
+Invoke-WebRequest -UseBasicParsing 'https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse' -OutFile "$java\java.zip"
+Expand-Archive "$java\java.zip" $java -Force
+$keytool = (Get-ChildItem $java -Recurse -Filter keytool.exe | Select-Object -First 1).FullName
+$keystore = Join-Path $folder 'release.keystore'
+$env:KEY_PASSWORD = [guid]::NewGuid().ToString('N')
+if (Test-Path $keystore) { Write-Warning 'Es gibt schon einen Schluessel, er bleibt unveraendert.' } else {
+  [IO.File]::WriteAllText("$folder\passwort.txt", $env:KEY_PASSWORD)
+  & $keytool -genkeypair -keystore $keystore -storetype PKCS12 '-storepass:env' KEY_PASSWORD -alias familysupport -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=FamilySupport'
+  [IO.File]::WriteAllText("$folder\schluessel-als-text.txt", [Convert]::ToBase64String([IO.File]::ReadAllBytes($keystore)))
+  & $keytool -list -keystore $keystore '-storepass:env' KEY_PASSWORD | Set-Content (Join-Path $folder 'fingerabdruck.txt')
+}
+Remove-Item $java -Recurse -Force
+Invoke-Item $folder
+
 ```
+
+Die Pause beim Herunterladen von Java (rund 50 MB) ist normal. Danach öffnet sich der Ordner *FamilySupport-Schluessel* mit vier
+Dateien. Er liegt im Benutzerordner und nicht auf dem Desktop, weil Windows diesen oft zu OneDrive hochlädt.
+
+| Datei | Zweck |
+|---|---|
+| `release.keystore` | der Schlüssel zum Aufbewahren |
+| `passwort.txt` | das Passwort dazu |
+| `schluessel-als-text.txt` | derselbe Schlüssel als Text für GitHub |
+| `fingerabdruck.txt` | nicht geheim; damit lässt sich prüfen, ob ein APK mit diesem Schlüssel signiert ist |
+
+**2. Bei GitHub hinterlegen**
+
+1. Im Browser ein **privates Fenster** öffnen (Edge und Chrome: Strg+Umschalt+N) und sich bei GitHub anmelden.
+2. [Secrets des Repositorys](https://github.com/Sarrdai/FamilySupport/settings/secrets/actions) öffnen, sonst über
+   *Settings → Secrets and variables → Actions*.
+3. *New repository secret* anklicken, die Werte eintragen und mit *Add secret* speichern. Das Ganze zweimal:
+
+   | Name | Secret |
+   |---|---|
+   | `ANDROID_KEYSTORE_BASE64` | gesamter Inhalt von `schluessel-als-text.txt` |
+   | `ANDROID_KEYSTORE_PASSWORD` | Inhalt von `passwort.txt` |
+
+   Zum Kopieren die Datei doppelt anklicken, dann Strg+A und Strg+C. Der Schlüssel ist eine einzige, sehr lange Zeile.
+
+**3. Sichern und aufräumen**
+
+1. `release.keystore` und `passwort.txt` in den eigenen Passwortmanager oder auf einen USB-Stick kopieren und prüfen, ob sie dort
+   ankommen. Aus GitHub lassen sie sich nicht wieder auslesen.
+2. Auf einem fremden PC den Ordner `C:\Users\<Name>\FamilySupport-Schluessel` mit **Umschalt+Entf** löschen und das private Fenster schließen.
+
+**4. Neues Release bauen**
+
+[*Actions → Release*](https://github.com/Sarrdai/FamilySupport/actions/workflows/release.yml) *→ Run workflow*, eine höhere Version
+eingeben. Hat alles geklappt, fehlt beim Release der Hinweis auf den Einmal-Schlüssel. Die alte App ein letztes Mal deinstallieren,
+künftige Versionen lassen sich einfach darüber installieren.
 
 ## Entwicklung
 
