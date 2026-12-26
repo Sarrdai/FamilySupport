@@ -136,12 +136,123 @@ export class GestureRecorder {
   #time(time) { return Math.round(Math.min(Math.max(time - this.#start, 0), 20_000)); }
 }
 
-/** Swipe that scrolls by the given fraction of the screen and rests at the end, so that it does not fling. */
-export function scrollGesture(x, y, dx, dy) {
-  const limit = (value, low, high) => Math.min(Math.max(value, low), high);
-  const startX = limit(x, 0.1, 0.9), startY = limit(y, 0.15, 0.85);
-  const endX = limit(startX - dx, 0.06, 0.94), endY = limit(startY - dy, 0.06, 0.94);
-  return [[startX, startY, 0, endX, endY, 180, endX, endY, 260]];
+/**
+ * Forwards touches while they happen, so that the remote screen follows the finger. Gestures starting at an edge may
+ * be meant for the system, which shows only at their end, and are sent as a whole.
+ */
+export class TouchForwarder {
+  #send;
+  #recorder = new GestureRecorder();
+  #active = new Map();
+  #ids = [];
+  #pending = [];
+  #start = 0;
+  #live = false;
+
+  constructor(send) { this.#send = send; }
+
+  get idle() { return !this.#active.size; }
+
+  /** @param first whether no other finger is on the screen */
+  down(id, x, y, time, first) {
+    if (first) {
+      this.cancel();
+      this.#start = time;
+      this.#live = [x, y].every(value => value > 0.04 && value < 0.96);
+    }
+    if (!this.#live) this.#recorder.down(id, x, y, time);
+    else if (this.#active.size < 10) this.#add(0, id, x, y, time);
+  }
+
+  move(id, x, y, time) {
+    if (!this.#live) {
+      this.#recorder.move(id, x, y, time);
+      return;
+    }
+    const last = this.#active.get(id);
+    if (last && (Math.abs(last[0] - x) >= 0.002 || Math.abs(last[1] - y) >= 0.002)) this.#add(1, id, x, y, time);
+  }
+
+  up(id, x, y, time) {
+    if (this.#live) {
+      if (this.#active.has(id)) this.#add(2, id, x, y, time);
+    } else {
+      const strokes = this.#recorder.up(id, x, y, time);
+      if (strokes) this.#send({ kind: 'gesture', strokes });
+    }
+  }
+
+  /** Sends what was collected since the last call; one input event may contain several steps. */
+  flush() {
+    if (this.#pending.length) this.#send({ kind: 'touch', points: this.#pending });
+    this.#pending = [];
+  }
+
+  cancel() {
+    this.#recorder.cancel();
+    for (const [id, position] of [...this.#active]) this.#add(2, id, ...position);
+    this.flush();
+  }
+
+  #add(action, id, x, y, time) {
+    // Browsers count pointers without end, the app expects small numbers.
+    let pointer = this.#ids.indexOf(id);
+    if (pointer < 0) {
+      pointer = this.#ids.findIndex(used => used === undefined);
+      if (pointer < 0) pointer = this.#ids.length;
+      this.#ids[pointer] = id;
+    }
+    if (action === 2) {
+      this.#active.delete(id);
+      this.#ids[pointer] = undefined;
+    } else {
+      this.#active.set(id, [x, y, time]);
+    }
+    this.#pending.push(pointer, action, x, y, Math.max(Math.round(time - this.#start), 0));
+  }
+}
+
+/** Turns wheel movements into a finger that drags the content. */
+export class WheelScroller {
+  #touches;
+  #position = null;
+  #timer = 0;
+
+  constructor(touches) { this.#touches = touches; }
+
+  /** @param x,y position of the mouse and @param dx,dy distance to scroll, all as fractions of the remote screen */
+  scroll(x, y, dx, dy, now = performance.now()) {
+    if (!this.#position) {
+      if (!this.#touches.idle) return; // The mouse button is pressed.
+      this.#down(x, y, now);
+    }
+    let [toX, toY] = [this.#position[0] - dx, this.#position[1] - dy];
+    if ([toX, toY].some(value => value < 0.06 || value > 0.94)) {
+      // Lift the finger at the edge and continue from where there is enough space.
+      this.#lift(now);
+      this.#down(dx ? 0.5 + Math.sign(dx) * 0.35 : x, dy ? 0.5 + Math.sign(dy) * 0.35 : y, now);
+      const limit = value => Math.min(Math.max(value, 0.06), 0.94);
+      [toX, toY] = [limit(this.#position[0] - dx), limit(this.#position[1] - dy)];
+    }
+    this.#position = [toX, toY];
+    this.#touches.move('wheel', toX, toY, now);
+    this.#touches.flush();
+    clearTimeout(this.#timer);
+    // Resting before the end keeps the content from sliding on.
+    this.#timer = setTimeout(() => this.#lift(performance.now()), 150);
+  }
+
+  #down(x, y, now) {
+    const limit = value => Math.min(Math.max(value, 0.1), 0.9);
+    this.#position = [limit(x), limit(y)];
+    this.#touches.down('wheel', ...this.#position, now, true);
+  }
+
+  #lift(now) {
+    this.#touches.up('wheel', ...this.#position, now);
+    this.#touches.flush();
+    this.#position = null;
+  }
 }
 
 const SERVER = 'wss://0.peerjs.com/peerjs';
@@ -320,6 +431,7 @@ export class Session {
       if (this.#exchangeCount >= MAX_EXCHANGES) {
         this.end();
       } else {
+        this.#signal('Bye'); // Withdraws the request made with the old key.
         this.#startExchange();
         this.#join();
       }
@@ -403,9 +515,12 @@ export class Session {
       channel.onclose = current(() => this.#retry());
       channel.onmessage = current(({ data }) => {
         const message = JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data));
-        if (message.kind !== 'status') return;
-        this.controlEnabled = message.controlEnabled === true;
-        this.#changed();
+        if (message.kind === 'bye') {
+          this.end();
+        } else if (message.kind === 'status') {
+          this.controlEnabled = message.controlEnabled === true;
+          this.#changed();
+        }
       });
     });
 

@@ -68,7 +68,7 @@ class ScreenCapture(projectionGrant: Intent, onRevoked: () -> Unit) {
     private fun currentSize() = realDisplaySize().let { CaptureSize.fit(it.x, it.y) }
 
     private companion object {
-        const val FRAMES_PER_SECOND = 30
+        const val FRAMES_PER_SECOND = 60
         const val REFRESH_MS = 500L
     }
 }

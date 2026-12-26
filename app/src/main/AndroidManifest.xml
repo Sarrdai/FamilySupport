@@ -34,6 +34,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".HelpActivity"
+            android:exported="false" />
+
         <!-- Entry point for tapped links and shared messages. -->
         <activity
             android:name=".LinkActivity"

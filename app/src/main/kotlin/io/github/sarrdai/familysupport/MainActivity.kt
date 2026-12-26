@@ -3,7 +3,6 @@ package io.github.sarrdai.familysupport
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -18,20 +17,15 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.View
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.BarcodeFormat
-import io.github.sarrdai.familysupport.core.SessionTicket
 import io.github.sarrdai.familysupport.host.ApprovalActivity
 import io.github.sarrdai.familysupport.host.HostController
 import io.github.sarrdai.familysupport.host.HostService
@@ -41,7 +35,7 @@ import io.github.sarrdai.familysupport.supporter.SupporterActivity
 import io.github.sarrdai.familysupport.supporter.SupporterController
 import java.util.Date
 
-/** Start screen: offers the own QR code and link, or opens somebody else's. */
+/** Start screen for getting help: offers the own link and QR code. Helping others is a mode of its own, see [HelpActivity]. */
 class MainActivity : Activity() {
     private lateinit var hint: TextView
     private lateinit var qr: ImageView
@@ -70,8 +64,7 @@ class MainActivity : Activity() {
         onClick(R.id.stop_sharing, HostController::stopSharing)
         onClick(R.id.new_link, HostController::renewTicket)
         onClick(R.id.control_setup, ::showControlSetup)
-        onClick(R.id.scan_code, ::scanCode)
-        onClick(R.id.paste_link, ::pasteLink)
+        onClick(R.id.help_others, ::askToHelp)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -142,6 +135,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.send_link).visibility = inviting
         findViewById<View>(R.id.new_link).visibility = inviting
         stopButton.visibility = if (HostController.isSharing) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.help_others).visibility = if (HostController.isSharing) View.GONE else View.VISIBLE
         controlPanel.visibility = if (RemoteControlService.instance == null) View.VISIBLE else View.GONE
         if (current == HostState.ApprovalNeeded && !ApprovalActivity.isShown) startActivity(ApprovalActivity.intent(this))
         if (current == HostState.ConsentNeeded) requestCaptureConsent()
@@ -218,29 +212,11 @@ class MainActivity : Activity() {
             .show()
     }
 
-    /** Uses the scanner of Google Play services, which needs no camera permission. */
-    private fun scanCode() {
-        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
-        GmsBarcodeScanning.getClient(this, options).startScan()
-            .addOnSuccessListener { LinkActivity.openSession(this, it.rawValue) }
-            .addOnFailureListener {
-                Toast.makeText(this, getString(R.string.scan_failed, it.localizedMessage), Toast.LENGTH_LONG).show()
-            }
-    }
-
-    private fun pasteLink() {
-        val copied = getSystemService(ClipboardManager::class.java).primaryClip
-            ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
-        if (SessionTicket.parse(copied) != null) {
-            LinkActivity.openSession(this, copied)
-            return
-        }
-        val content = layoutInflater.inflate(R.layout.dialog_link, null)
-        val input = content.findViewById<EditText>(R.id.input)
+    private fun askToHelp() {
         AlertDialog.Builder(this)
-            .setTitle(R.string.paste_link)
-            .setView(content)
-            .setPositiveButton(R.string.connect) { _, _ -> LinkActivity.openSession(this, input.text.toString()) }
+            .setTitle(R.string.help_question)
+            .setMessage(R.string.help_explanation)
+            .setPositiveButton(R.string.help_switch) { _, _ -> startActivity(Intent(this, HelpActivity::class.java)) }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }

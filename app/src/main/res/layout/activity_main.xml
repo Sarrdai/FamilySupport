@@ -10,6 +10,8 @@
     <LinearLayout style="@style/Card" android:gravity="center_horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
       <TextView style="@style/Text.Title" android:text="@string/host_title" android:accessibilityHeading="true" tools:targetApi="28" android:layout_width="match_parent" android:layout_height="wrap_content" />
       <TextView android:id="@+id/hint" style="@style/Text.Body" android:text="@string/host_hint" android:layout_marginTop="6dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <io.github.sarrdai.familysupport.IconButton android:id="@+id/send_link" style="@style/Button.Filled" android:text="@string/send_link"
+          android:drawableStart="@drawable/ic_share" android:layout_marginTop="20dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
       <ImageView android:id="@+id/qr" android:background="@drawable/qr_frame" android:padding="8dp" android:layout_marginTop="20dp"
           android:contentDescription="@string/qr_description" android:layout_width="232dp" android:layout_height="232dp" />
       <TextView android:id="@+id/state" style="@style/Text.Label" android:textColor="@color/on_secondary_container"
@@ -18,8 +20,6 @@
           android:drawableStart="@drawable/dot" android:drawablePadding="10dp" android:layout_marginTop="20dp"
           android:accessibilityLiveRegion="polite" android:layout_width="wrap_content" android:layout_height="wrap_content" />
       <TextView android:id="@+id/validity" style="@style/Text.Body" android:gravity="center" android:layout_marginTop="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-      <io.github.sarrdai.familysupport.IconButton android:id="@+id/send_link" style="@style/Button.Filled" android:text="@string/send_link"
-          android:drawableStart="@drawable/ic_share" android:layout_marginTop="20dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
       <io.github.sarrdai.familysupport.IconButton android:id="@+id/stop_sharing" style="@style/Button.Danger" android:text="@string/stop_sharing"
           android:drawableStart="@drawable/ic_close" android:layout_marginTop="12dp" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" />
       <io.github.sarrdai.familysupport.IconButton android:id="@+id/new_link" style="@style/Button.Text" android:text="@string/new_link"
@@ -34,13 +34,8 @@
           android:drawableStart="@drawable/ic_touch" android:layout_marginTop="16dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
     </LinearLayout>
 
-    <LinearLayout style="@style/Card" android:layout_marginTop="12dp" android:layout_width="match_parent" android:layout_height="wrap_content">
-      <TextView style="@style/Text.Title" android:text="@string/supporter_title" android:accessibilityHeading="true" tools:targetApi="28" android:layout_width="match_parent" android:layout_height="wrap_content" />
-      <TextView style="@style/Text.Body" android:text="@string/supporter_hint" android:layout_marginTop="6dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
-      <io.github.sarrdai.familysupport.IconButton android:id="@+id/scan_code" style="@style/Button.Tonal" android:text="@string/scan_code"
-          android:drawableStart="@drawable/ic_scan" android:layout_marginTop="16dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
-      <io.github.sarrdai.familysupport.IconButton android:id="@+id/paste_link" style="@style/Button.Tonal" android:text="@string/paste_link"
-          android:drawableStart="@drawable/ic_link" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
-    </LinearLayout>
+    <io.github.sarrdai.familysupport.IconButton android:id="@+id/help_others" style="@style/Button.Text" android:text="@string/help_others"
+        android:drawableStart="@drawable/ic_support" android:layout_marginTop="16dp" android:layout_gravity="center_horizontal"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" />
   </LinearLayout>
 </ScrollView>

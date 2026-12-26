@@ -54,6 +54,7 @@ typealias Stroke = List<GesturePoint>
 /** Message exchanged over the direct peer-to-peer data channel. */
 sealed interface ControlMessage {
     data class Gesture(val strokes: List<Stroke>) : ControlMessage
+    data class Touch(val points: List<TouchPoint>) : ControlMessage
     data class Key(val key: RemoteKey) : ControlMessage
     data class Text(val text: String) : ControlMessage
     data class Status(val controlEnabled: Boolean) : ControlMessage
@@ -66,6 +67,9 @@ sealed interface ControlMessage {
                 // Flat x, y, t triples keep long swipes small.
                 JSONArray().apply { stroke.forEach { put(it.x.toDouble()).put(it.y.toDouble()).put(it.t) } }
             }))
+            is Touch -> o.put("kind", "touch").put("points", JSONArray().apply {
+                points.forEach { put(it.pointer).put(it.action.ordinal).put(it.x.toDouble()).put(it.y.toDouble()).put(it.t) }
+            })
             is Key -> o.put("kind", "key").put("key", key.name)
             is Text -> o.put("kind", "text").put("text", text)
             is Status -> o.put("kind", "status").put("controlEnabled", controlEnabled)
@@ -86,6 +90,15 @@ sealed interface ControlMessage {
                                 values.getDouble(p * 3).toFloat(), values.getDouble(p * 3 + 1).toFloat(), values.getInt(p * 3 + 2),
                             )
                         }
+                    }
+                })
+                "touch" -> Touch(o.getJSONArray("points").let { values ->
+                    List(values.length() / 5) { i ->
+                        val at = i * 5
+                        TouchPoint(
+                            values.getInt(at), TouchAction.entries.getOrNull(values.getInt(at + 1)) ?: return@parseOrNull null,
+                            values.getDouble(at + 2).toFloat(), values.getDouble(at + 3).toFloat(), values.getInt(at + 4),
+                        )
                     }
                 })
                 "key" -> Key(RemoteKey.valueOf(o.getString("key")))

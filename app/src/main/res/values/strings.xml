@@ -4,7 +4,7 @@
   <string name="cancel">Abbrechen</string>
 
   <string name="host_title">Hilfe bekommen</string>
-  <string name="host_hint">Lass diesen Code scannen oder sende den Link. Wer ihn hat, kann nach deiner Zustimmung deinen Bildschirm sehen und bedienen.</string>
+  <string name="host_hint">Sende den Link an die Person, die dir helfen soll, oder lass sie den Code scannen. Erst wenn du zustimmst, kann sie deinen Bildschirm sehen und bedienen.</string>
   <string name="host_hint_connected">Dein Bildschirm wird gerade geteilt. Du kannst andere Apps öffnen, die Verbindung bleibt bestehen.</string>
   <string name="qr_description">QR-Code zum Verbinden</string>
   <string name="send_link">Link senden</string>
@@ -37,7 +37,12 @@
   <string name="consent_denied">Ohne Bildschirmfreigabe kann niemand helfen.</string>
 
   <string name="supporter_title">Jemandem helfen</string>
-  <string name="supporter_hint">Verbinde dich mit dem Handy, das Hilfe braucht.</string>
+  <string name="supporter_hint">Lass dir vom anderen Handy den Link schicken und tippe ihn an. Oder verbinde dich hier:</string>
+  <string name="help_others">Ich möchte jemandem helfen</string>
+  <string name="help_question">Zum Helfen wechseln?</string>
+  <string name="help_explanation">Du verbindest dich dann mit dem Handy einer anderen Person. Wenn sie zustimmt, siehst du ihren Bildschirm und kannst ihr Handy bedienen. Dein eigener Bildschirm wird nicht geteilt.\n\nBrauchst du selbst Hilfe? Dann bleib hier und tippe auf „Link senden“.</string>
+  <string name="help_switch">Ja, ich helfe</string>
+  <string name="back_to_host">Zurück zu „Hilfe bekommen“</string>
   <string name="paste_hint">Nachricht oder Link einfügen</string>
   <string name="scan_code">QR-Code scannen</string>
   <string name="paste_link">Link einfügen</string>

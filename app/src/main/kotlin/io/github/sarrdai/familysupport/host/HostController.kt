@@ -10,6 +10,7 @@ import io.github.sarrdai.familysupport.MainActivity
 import io.github.sarrdai.familysupport.MainThread
 import io.github.sarrdai.familysupport.Notifications
 import io.github.sarrdai.familysupport.Preferences
+import io.github.sarrdai.familysupport.WifiBoost
 import io.github.sarrdai.familysupport.core.ControlMessage
 import io.github.sarrdai.familysupport.core.KeyExchange
 import io.github.sarrdai.familysupport.core.PeerRole
@@ -66,6 +67,7 @@ object HostController {
     private var requestCount = 0
     private val sentToCaller = mutableListOf<SignalMessage>()
     private var cpuLock: PowerManager.WakeLock? = null
+    private val wifiBoost = WifiBoost()
     private var screenLock: PowerManager.WakeLock? = null
 
     val listeners = mutableSetOf<() -> Unit>()
@@ -305,6 +307,7 @@ object HostController {
             // Keeps the display on for the session and wakes it if the supporter dials in later.
             @Suppress("DEPRECATION") // The window flag alternative works only while our own activity is in front.
             screenLock = acquireLock(PowerManager.SCREEN_DIM_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP)
+            wifiBoost.start(inForeground = false)
             Notifications.alertConnected(App.context)
             sendStatus()
         }
@@ -320,12 +323,17 @@ object HostController {
     private fun closePeer(notify: Boolean) {
         val closing = peer ?: return
         peer = null
-        if (notify) caller?.let { signaling?.send(it.source, SignalMessage(SignalKind.Bye, it.connection)) }
+        if (notify) {
+            // Directly as well, or the supporter may notice the closed connection first and dial in again.
+            closing.send(ControlMessage.Bye)
+            caller?.let { signaling?.send(it.source, SignalMessage(SignalKind.Bye, it.connection)) }
+        }
         caller = null
         if (closing.isConnected) tickets.extend()
         closing.close()
         screenLock?.release()
         screenLock = null
+        wifiBoost.stop()
         RemoteControlService.instance?.cancelPending()
         notifyChanged()
     }

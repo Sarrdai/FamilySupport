@@ -13,7 +13,9 @@ import io.github.sarrdai.familysupport.core.ControlMessage
 import io.github.sarrdai.familysupport.core.GestureInterpreter
 import io.github.sarrdai.familysupport.core.RemoteKey
 import io.github.sarrdai.familysupport.core.Stroke
+import io.github.sarrdai.familysupport.core.TouchTimeline
 import io.github.sarrdai.familysupport.realDisplaySize
+import kotlin.math.roundToInt
 
 /**
  * Executes the supporter's input. Accessibility services are the only way for a regular app to do that;
@@ -21,7 +23,13 @@ import io.github.sarrdai.familysupport.realDisplaySize
  */
 class RemoteControlService : AccessibilityService() {
     private val queue = ArrayDeque<GestureDescription>()
+    private val touches = TouchTimeline()
+
+    /** Unfinished stroke and position of each finger that is currently down. */
+    private val fingers = mutableMapOf<Int, Finger>()
     private var busy = false
+
+    private class Finger(val stroke: GestureDescription.StrokeDescription, val x: Float, val y: Float)
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -45,6 +53,10 @@ class RemoteControlService : AccessibilityService() {
                 val swipe = GestureInterpreter.recognizeSystemGesture(strokes, usesGestureNavigation())
                 if (swipe != null) press(swipe) else enqueue(strokes)
             }
+            is ControlMessage.Touch -> {
+                touches.add(message.points)
+                if (!busy) dispatchNext()
+            }
             is ControlMessage.Key -> press(message.key)
             is ControlMessage.Text -> editFocusedField { content, start, end ->
                 content.replaceRange(start, end, message.text) to start + message.text.length
@@ -53,7 +65,11 @@ class RemoteControlService : AccessibilityService() {
         }
     }
 
-    fun cancelPending() = queue.clear()
+    fun cancelPending() {
+        queue.clear()
+        touches.release()
+        if (!busy) dispatchNext()
+    }
 
     private fun press(key: RemoteKey) {
         when (key) {
@@ -93,11 +109,46 @@ class RemoteControlService : AccessibilityService() {
     }
 
     private fun dispatchNext() {
-        val gesture = queue.removeFirstOrNull()
+        // A finger that is down must not be interrupted by another gesture.
+        val gesture = if (touches.isBusy) nextSegment() else queue.removeFirstOrNull()
         busy = gesture != null && dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(description: GestureDescription?) = dispatchNext()
-            override fun onCancelled(description: GestureDescription?) = dispatchNext()
+            override fun onCancelled(description: GestureDescription?) {
+                forgetTouches()
+                dispatchNext()
+            }
         }, null)
+        if (gesture != null && !busy) forgetTouches()
+    }
+
+    private fun forgetTouches() {
+        touches.reset()
+        fingers.clear()
+    }
+
+    /** Continues the touches that are going on with everything that has arrived since the last segment. */
+    private fun nextSegment(): GestureDescription? {
+        val segment = touches.next() ?: return null
+        val size = realDisplaySize()
+        val gesture = GestureDescription.Builder()
+        for (stroke in segment.strokes) {
+            val previous = if (stroke.begins) null else fingers[stroke.pointer] ?: continue
+            val path = Path()
+            // Whole pixels, because a segment has to start exactly where the previous one has ended.
+            var x = previous?.x ?: (stroke.points.first().x * (size.x - 1)).roundToInt().toFloat()
+            var y = previous?.y ?: (stroke.points.first().y * (size.y - 1)).roundToInt().toFloat()
+            path.moveTo(x, y)
+            for (point in stroke.points) {
+                x = (point.x * (size.x - 1)).roundToInt().toFloat()
+                y = (point.y * (size.y - 1)).roundToInt().toFloat()
+                path.lineTo(x, y)
+            }
+            val description = previous?.stroke?.continueStroke(path, 0, segment.durationMs, !stroke.ends)
+                ?: GestureDescription.StrokeDescription(path, 0, segment.durationMs, !stroke.ends)
+            gesture.addStroke(description)
+            if (stroke.ends) fingers -= stroke.pointer else fingers[stroke.pointer] = Finger(description, x, y)
+        }
+        return gesture.build()
     }
 
     private fun usesGestureNavigation() = Settings.Secure.getInt(contentResolver, "navigation_mode", 0) == 2

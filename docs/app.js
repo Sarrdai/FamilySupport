@@ -1,4 +1,4 @@
-import { GestureRecorder, Session, openTicket, parseToken, scrollGesture } from './core.js';
+import { Session, TouchForwarder, WheelScroller, openTicket, parseToken } from './core.js';
 
 const $ = id => document.getElementById(id);
 const STATUS = {
@@ -14,7 +14,8 @@ const STATUS = {
 };
 
 const stage = $('session'), video = $('video'), bubble = $('bubble');
-const recorder = new GestureRecorder();
+const touches = new TouchForwarder(message => session?.send(message));
+const wheel = new WheelScroller(touches);
 let session = null;
 let wakeLock = null;
 
@@ -110,8 +111,8 @@ function render() {
 
 function leave() {
   const { rejected } = session;
+  touches.cancel();
   session = null;
-  recorder.cancel();
   video.srcObject = null;
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   if (document.fullscreenElement) document.exitFullscreen();
@@ -152,40 +153,34 @@ video.addEventListener('pointerdown', event => {
     if (event.button === 2) press('Back');
     return;
   }
-  if (event.isPrimary) recorder.cancel();
   video.setPointerCapture(event.pointerId);
-  recorder.down(event.pointerId, ...position(event), event.timeStamp);
+  touches.down(event.pointerId, ...position(event), event.timeStamp, event.isPrimary);
+  touches.flush();
 });
 video.addEventListener('pointermove', event => {
   const steps = event.getCoalescedEvents?.() ?? [];
-  for (const step of steps.length ? steps : [event]) recorder.move(event.pointerId, ...position(step), step.timeStamp);
+  for (const step of steps.length ? steps : [event]) touches.move(event.pointerId, ...position(step), step.timeStamp);
+  touches.flush();
 });
 video.addEventListener('pointerup', event => {
-  const strokes = recorder.up(event.pointerId, ...position(event), event.timeStamp);
-  if (strokes && canControl()) session.send({ kind: 'gesture', strokes });
+  touches.up(event.pointerId, ...position(event), event.timeStamp);
+  touches.flush();
 });
-video.addEventListener('pointercancel', () => recorder.cancel());
+video.addEventListener('pointercancel', () => touches.cancel());
 stage.addEventListener('contextmenu', event => event.preventDefault());
 
-const wheel = { x: 0, y: 0, timer: 0 };
 video.addEventListener('wheel', event => {
   event.preventDefault();
   if (!canControl() || event.ctrlKey) return;
   const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 32 : 1;
-  wheel.x += event.deltaX * unit / stage.clientHeight;
-  wheel.y += event.deltaY * unit / stage.clientHeight;
-  const [x, y] = position(event);
-  // Collected, because the other device executes one swipe at a time.
-  wheel.timer ||= setTimeout(() => {
-    session?.send({ kind: 'gesture', strokes: scrollGesture(x, y, wheel.x, wheel.y) });
-    Object.assign(wheel, { x: 0, y: 0, timer: 0 });
-  }, 300);
+  const scale = Math.min(stage.clientWidth / video.videoWidth, stage.clientHeight / video.videoHeight);
+  wheel.scroll(...position(event), event.deltaX * unit / (video.videoWidth * scale), event.deltaY * unit / (video.videoHeight * scale));
 }, { passive: false });
 
 const typing = { text: '', timer: 0 };
 function type(text) {
   typing.text += text;
-  typing.timer ||= setTimeout(flushTyping, 100);
+  typing.timer ||= setTimeout(flushTyping, 30);
 }
 function flushTyping() {
   clearTimeout(typing.timer);

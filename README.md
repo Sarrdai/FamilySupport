@@ -7,7 +7,7 @@ Eine App für beide Seiten (Android 8 oder neuer), geschrieben in Kotlin mit Web
 
 **Hilfe bekommen**
 
-1. App öffnen und den QR-Code scannen lassen oder *Link senden* antippen.
+1. App öffnen und *Link senden* antippen oder den QR-Code scannen lassen.
 2. Meldet sich jemand, am Telefon den angezeigten Code vergleichen und annehmen. Beide Geräte zeigen denselben.
    **Ohne selbst um Hilfe gebeten zu haben, immer ablehnen**; der Link wird dann ungültig.
 3. Bildschirmfreigabe bestätigen (bei *Link senden* schon vorher).
@@ -17,11 +17,12 @@ Eine App für beide Seiten (Android 8 oder neuer), geschrieben in Kotlin mit Web
 
 **Helfen**
 
-*QR-Code scannen*, den Link antippen, ihn über *Link einfügen* übernehmen oder die Nachricht mit FamilySupport teilen.
+Den zugeschickten Link antippen. Oder in der App unten *Ich möchte jemandem helfen* wählen und dort *QR-Code scannen* oder
+*Link einfügen*.
 
 | Geste | Wirkung |
 |---|---|
-| Tippen, Wischen, langes Drücken, Zoomen | wird auf dem anderen Gerät ausgeführt, sobald der Finger abhebt |
+| Tippen, Wischen, langes Drücken, Zoomen | wird sofort auf dem anderen Gerät ausgeführt |
 | Vom Seitenrand wischen, Zurück-Taste | Zurück auf dem anderen Gerät |
 | Von unten wischen / dabei halten | Startbildschirm / Letzte Apps auf dem anderen Gerät (bei Gestensteuerung) |
 | Von oben wischen | Benachrichtigungen auf dem anderen Gerät |
@@ -60,7 +61,16 @@ In dieser Zeit kann sich die helfende Person erneut verbinden, solange die Freig
   Versuch, nach zehn Anfragen gilt der Link nicht mehr). Verbindungsdaten ohne passende Signatur werden verworfen.
 - **Der Code sagt nicht, wer am Telefon ist.** Wer sich am Telefon als jemand anderes ausgibt, kann den richtigen Code nennen.
 
-Grenzen: Ohne Relay kommt in manchen Mobilfunk- oder Firmennetzen keine Verbindung zustande; dann hilft WLAN.
+## Geringe Verzögerung
+
+- Berührungen werden live übertragen, auf dem anderen Gerät folgt der Bildschirm dem Finger. Nur Wischgesten vom Rand
+  werden am Stück geschickt, weil erst ihr Ende zeigt, welche Systemgeste gemeint ist.
+- Der Empfänger zeigt jedes Bild sofort an, statt zu puffern; der Sender verteilt große Bilder nicht über längere Zeit.
+- Hardware-H.264 falls vorhanden, bis zu 60 Bilder/s, hohe Startqualität und WLAN ohne Stromsparpausen.
+
+## Grenzen
+
+Ohne Relay kommt in manchen Mobilfunk- oder Firmennetzen keine Verbindung zustande; dann hilft WLAN.
 Geschützte Inhalte, etwa in vielen Banking-Apps, zeigt Android in der Übertragung schwarz an.
 Ab Android 15 beendet das Sperren des Bildschirms die Freigabe.
 

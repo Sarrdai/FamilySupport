@@ -35,6 +35,7 @@ class MessageTest {
     fun controlMessagesRoundTrip() {
         val messages = listOf(
             ControlMessage.Gesture(listOf(listOf(GesturePoint(0.5f, 0.25f, 0), GesturePoint(0.75f, 0.25f, 80)), listOf(GesturePoint(1f, 0f, 5)))),
+            ControlMessage.Touch(listOf(TouchPoint(0, TouchAction.Down, 0.5f, 0.25f, 0), TouchPoint(3, TouchAction.Up, 1f, 0f, 90))),
             ControlMessage.Key(RemoteKey.Back), ControlMessage.Text("Grüße \"😀\"\n"),
             ControlMessage.Status(true), ControlMessage.Status(false), ControlMessage.Bye,
         )
@@ -43,7 +44,7 @@ class MessageTest {
 
     @Test
     fun invalidControlMessagesAreIgnored() {
-        for (json in listOf("", "garbage", "{}", """{"kind":"nope"}""", """{"kind":"key","key":"Power"}""", """{"kind":"gesture","strokes":[["x",1,2]]}"""))
+        for (json in listOf("", "garbage", "{}", """{"kind":"nope"}""", """{"kind":"key","key":"Power"}""", """{"kind":"gesture","strokes":[["x",1,2]]}""", """{"kind":"touch","points":[0,7,0,0,0]}"""))
             assertNull(ControlMessage.parse(json))
     }
 

@@ -26,9 +26,9 @@ import androidx.core.net.toUri
 import io.github.sarrdai.familysupport.Preferences
 import io.github.sarrdai.familysupport.R
 import io.github.sarrdai.familysupport.core.ControlMessage
-import io.github.sarrdai.familysupport.core.GestureRecorder
 import io.github.sarrdai.familysupport.core.RemoteKey
 import io.github.sarrdai.familysupport.core.SessionTicket
+import io.github.sarrdai.familysupport.core.TouchForwarder
 import io.github.sarrdai.familysupport.rtc.RtcRuntime
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
@@ -36,7 +36,7 @@ import org.webrtc.VideoTrack
 
 /** Shows the remote screen edge to edge and forwards all touches, including navigation swipes. */
 class SupporterActivity : Activity() {
-    private val recorder = GestureRecorder()
+    private val touches = TouchForwarder(SupporterController::send)
     private lateinit var container: View
     private lateinit var video: SurfaceViewRenderer
     private lateinit var statusPanel: View
@@ -109,7 +109,7 @@ class SupporterActivity : Activity() {
     override fun onStop() {
         updateVisibility(false)
         attach(null)
-        recorder.cancel()
+        touches.cancel()
         super.onStop()
     }
 
@@ -191,20 +191,22 @@ class SupporterActivity : Activity() {
         val id = event.getPointerId(index)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                if (event.actionMasked == MotionEvent.ACTION_DOWN) recorder.cancel()
-                recorder.down(id, x(event.getX(index)), y(event.getY(index)), event.eventTime)
+                // Delivers movements at once instead of collecting them until the next frame.
+                container.requestUnbufferedDispatch(event)
+                val first = event.actionMasked == MotionEvent.ACTION_DOWN
+                touches.down(id, x(event.getX(index)), y(event.getY(index)), event.eventTime, first)
             }
             MotionEvent.ACTION_MOVE -> for (p in 0 until event.pointerCount) {
                 val pointer = event.getPointerId(p)
                 for (h in 0 until event.historySize)
-                    recorder.move(pointer, x(event.getHistoricalX(p, h)), y(event.getHistoricalY(p, h)), event.getHistoricalEventTime(h))
-                recorder.move(pointer, x(event.getX(p)), y(event.getY(p)), event.eventTime)
+                    touches.move(pointer, x(event.getHistoricalX(p, h)), y(event.getHistoricalY(p, h)), event.getHistoricalEventTime(h))
+                touches.move(pointer, x(event.getX(p)), y(event.getY(p)), event.eventTime)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP ->
-                recorder.up(id, x(event.getX(index)), y(event.getY(index)), event.eventTime)
-                    ?.let { SupporterController.send(ControlMessage.Gesture(it)) }
-            MotionEvent.ACTION_CANCEL -> recorder.cancel()
+                touches.up(id, x(event.getX(index)), y(event.getY(index)), event.eventTime)
+            MotionEvent.ACTION_CANCEL -> touches.cancel()
         }
+        touches.flush()
         return true
     }
 

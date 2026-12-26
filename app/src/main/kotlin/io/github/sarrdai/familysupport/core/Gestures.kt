@@ -48,6 +48,9 @@ object GestureInterpreter {
         }
     }
 
+    /** Whether a gesture may turn out to be a system gesture. */
+    fun startsAtEdge(x: Float, y: Float) = x <= EDGE_ZONE || x >= 1 - EDGE_ZONE || y <= EDGE_ZONE || y >= 1 - EDGE_ZONE
+
     private fun isHeldAtEnd(stroke: Stroke): Boolean {
         val end = stroke.last()
         val arrival = stroke.takeLastWhile { abs(it.x - end.x) <= HOLD_RADIUS && abs(it.y - end.y) <= HOLD_RADIUS }.first()

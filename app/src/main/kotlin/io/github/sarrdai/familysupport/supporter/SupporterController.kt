@@ -7,6 +7,7 @@ import io.github.sarrdai.familysupport.App
 import io.github.sarrdai.familysupport.BuildConfig
 import io.github.sarrdai.familysupport.MainThread
 import io.github.sarrdai.familysupport.R
+import io.github.sarrdai.familysupport.WifiBoost
 import io.github.sarrdai.familysupport.core.ControlMessage
 import io.github.sarrdai.familysupport.core.KeyExchange
 import io.github.sarrdai.familysupport.core.PeerRole
@@ -54,6 +55,7 @@ object SupporterController {
     /** Key of the other device; settled with the first answer to [exchange]. */
     private var hostKey: String? = null
     private var session: SecureSession? = null
+    private val wifiBoost = WifiBoost()
     private var lastConnected = 0L
     private var wasConnected = false
 
@@ -95,6 +97,7 @@ object SupporterController {
         controlEnabled = false
         wasRejected = false
         signaling = SignalingClient(BuildConfig.SIGNALING_URL, newTicket, PeerRole.Supporter, SignalingEvents())
+        wifiBoost.start(inForeground = true)
         stopTimer = MainThread.every(TICK_MS, ::tick)
         App.context.startForegroundService(Intent(App.context, SupporterService::class.java))
         state = SupporterState.Signaling
@@ -106,6 +109,7 @@ object SupporterController {
         signal(SignalMessage(SignalKind.Bye, connection))
         closePeer()
         stopTimer?.invoke()
+        wifiBoost.stop()
         signaling?.close()
         signaling = null
         App.context.stopService(Intent(App.context, SupporterService::class.java))
@@ -204,6 +208,7 @@ object SupporterController {
             if (exchangeCount >= MAX_EXCHANGES) {
                 end()
             } else {
+                signal(SignalMessage(SignalKind.Bye, connection)) // Withdraws the request made with the old key.
                 ticket?.let(::startExchange)
                 join()
             }
@@ -236,9 +241,14 @@ object SupporterController {
         override fun onFailed() = retry()
 
         override fun onControl(message: ControlMessage) {
-            if (message !is ControlMessage.Status) return
-            controlEnabled = message.controlEnabled
-            notifyChanged()
+            when (message) {
+                is ControlMessage.Status -> {
+                    controlEnabled = message.controlEnabled
+                    notifyChanged()
+                }
+                ControlMessage.Bye -> end()
+                else -> {}
+            }
         }
     }
 

@@ -11,6 +11,7 @@ import org.webrtc.DataChannel
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
 import org.webrtc.MediaStream
+import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.RtpTransceiver
 import org.webrtc.SdpObserver
@@ -62,9 +63,25 @@ class RtcPeer(val id: String, private val listener: Listener) {
     )
 
     fun offer(video: VideoTrack) {
-        connection.addTrack(video)
+        val transceiver = connection.addTransceiver(video)
+        preferHardwareCodec(transceiver)
+        transceiver.sender.run {
+            parameters = parameters.apply {
+                // Limiting the frame rate as well would drop the repeated pictures of a static screen.
+                encodings.forEach { it.maxBitrateBps = MAX_BITRATE_BPS }
+            }
+        }
+        // Starting with the default of 300 kbit/s would leave the picture blurred for the first seconds.
+        connection.setBitrate(null, START_BITRATE_BPS, MAX_BITRATE_BPS)
         attach(connection.createDataChannel("control", DataChannel.Init()))
         connection.createOffer(Sdp(created = { announce(SignalKind.Offer, it) }), MediaConstraints())
+    }
+
+    private fun preferHardwareCodec(transceiver: RtpTransceiver) {
+        if (!RtcRuntime.hasHardwareH264) return
+        val codecs = RtcRuntime.factory.getRtpSenderCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO).codecs
+        // The remaining formats stay available in case the other side does not support H.264.
+        transceiver.setCodecPreferences(codecs.sortedByDescending { it.name.equals("H264", ignoreCase = true) })
     }
 
     /** Handles offer, answer and candidates of the other side. */
@@ -189,6 +206,9 @@ class RtcPeer(val id: String, private val listener: Listener) {
     }
 
     private companion object {
+        const val START_BITRATE_BPS = 2_000_000
+        const val MAX_BITRATE_BPS = 8_000_000
+
         // STUN only tells a device its public address. There is deliberately no TURN relay, media always flows directly.
         val STUN_SERVERS = listOf("stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478")
     }
