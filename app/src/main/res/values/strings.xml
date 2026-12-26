@@ -51,6 +51,7 @@
   <string name="sup_unavailable">Das andere Gerät ist nicht erreichbar.\nIst FamilySupport dort geöffnet? Möglicherweise ist der Link abgelaufen.</string>
   <string name="sup_approval">Nenne diesen Code am Telefon. Auf dem anderen Gerät muss derselbe Code angenommen werden.</string>
   <string name="sup_rejected">Die Anfrage wurde abgelehnt. Bitte lass dir einen neuen Link schicken.</string>
+  <string name="sup_outdated">Auf dem anderen Gerät ist eine ältere Version von FamilySupport installiert. Bitte dort zuerst aktualisieren.</string>
   <string name="sup_pending">Auf dem anderen Gerät muss jetzt die Bildschirmfreigabe bestätigt werden …</string>
   <string name="sup_busy">Das andere Gerät ist bereits verbunden. Neuer Versuch läuft …</string>
   <string name="sup_no_route">Direkte Verbindung noch nicht möglich. Neuer Versuch läuft …\nAm besten auf beiden Geräten WLAN verwenden.</string>

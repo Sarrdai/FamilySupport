@@ -1,7 +1,7 @@
 // Run with: node --test web-test/*.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GestureRecorder, openTicket, parseToken, scrollGesture, seal, unseal, wrap } from '../docs/core.js';
+import { GestureRecorder, createExchange, openSession, openTicket, parseToken, scrollGesture, seal, unseal, wrap } from '../docs/core.js';
 
 const TOKEN = 'AAECAwQFBgcICQoLDA0ODw';
 
@@ -26,6 +26,24 @@ test('opens only messages of the other side', async () => {
   assert.equal(await unseal((await openTicket('B' + TOKEN.slice(1))).key, packet), null);
   assert.equal(await unseal(key, undefined), null);
   assert.equal(JSON.parse(wrap('fs-1', packet)).payload.metadata.c, packet);
+});
+
+test('computes the same code and signatures as the app', async () => {
+  // Same reference values as in KeyExchangeTest.kt.
+  const session = await openSession(await openTicket(TOKEN), new Uint8Array(32).fill(7), 'supporter-key', 'host-key');
+  const offer = { kind: 'Offer', connection: 'c1', sdp: 'v=0', signature: 'GAXegz1tDB1r8gx0rF6Ed1BITbNHGRY6WXKljatCDvY=' };
+  assert.equal(session.code, '8056');
+  assert.equal(await session.verify(offer), true);
+  assert.equal(await session.verify({ ...offer, sdp: 'v=1' }), false);
+  assert.equal(await session.verify({ ...offer, signature: undefined }), false);
+  assert.equal(await session.verify(await session.sign(offer)), false);
+});
+
+test('commits to its key', async () => {
+  const exchange = await createExchange(await openTicket(TOKEN));
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(exchange.publicKey));
+  assert.equal(exchange.commitment, Buffer.from(hash).toString('base64'));
+  await assert.rejects(exchange.agree('AAAA'));
 });
 
 test('records gestures until the last finger is lifted', () => {

@@ -20,20 +20,14 @@ class SessionTicket private constructor(private val secret: ByteArray) {
 
     fun deriveKey(): ByteArray = derive("signaling-key", 32)
 
+    /** Makes the keys of a session depend on the link as well. */
+    val sessionSalt: ByteArray by lazy { derive("session-salt", 32) }
+
     /** The token is placed in the fragment because browsers never send that to the web server. */
     fun toLink(joinPageUrl: String) = "$joinPageUrl#$token"
 
-    /** HKDF-SHA256 (RFC 5869) without salt, limited to a single output block. */
-    private fun derive(purpose: String, length: Int): ByteArray {
-        val pseudoRandomKey = hmac(ByteArray(32), secret)
-        return hmac(pseudoRandomKey, "familysupport/v1/$purpose".toByteArray() + 1).copyOf(length)
-    }
-
-    private fun hmac(key: ByteArray, data: ByteArray): ByteArray =
-        Mac.getInstance("HmacSHA256").run {
-            init(SecretKeySpec(key, "HmacSHA256"))
-            doFinal(data)
-        }
+    private fun derive(purpose: String, length: Int): ByteArray =
+        hkdf(ByteArray(32), secret, "familysupport/v1/$purpose").copyOf(length)
 
     companion object {
         private const val SECRET_LENGTH = 16
@@ -50,6 +44,15 @@ class SessionTicket private constructor(private val secret: ByteArray) {
             return SessionTicket(Base64.getUrlDecoder().decode(token))
         }
     }
+}
+
+/** HKDF-SHA256 (RFC 5869), limited to a single output block of 32 bytes. */
+internal fun hkdf(salt: ByteArray, secret: ByteArray, info: String): ByteArray {
+    fun hmac(key: ByteArray, data: ByteArray) = Mac.getInstance("HmacSHA256").run {
+        init(SecretKeySpec(key, "HmacSHA256"))
+        doFinal(data)
+    }
+    return hmac(hmac(salt, secret), info.toByteArray() + 1)
 }
 
 fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }

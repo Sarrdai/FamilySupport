@@ -22,7 +22,8 @@ export async function openTicket(token) {
   const derive = async (purpose, length) => new Uint8Array(await crypto.subtle.deriveBits(
     { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: encoder.encode(`familysupport/v1/${purpose}`) }, base, length * 8));
   const key = await crypto.subtle.importKey('raw', await derive('signaling-key', 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
-  return { hostPeerId: 'fs-' + toHex(await derive('host-peer-id', 16)), key };
+  const sessionSalt = await derive('session-salt', 32);
+  return { sessionSalt, hostPeerId: 'fs-' + toHex(await derive('host-peer-id', 16)), key };
 }
 
 /** Authenticated encryption; the direction keeps the server from reflecting our own messages. */
@@ -43,6 +44,45 @@ export async function unseal(key, packet, direction = 'host>supporter') {
   } catch {
     return null;
   }
+}
+
+async function commitmentOf(publicKey) {
+  return toBase64(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(publicKey))));
+}
+
+/** Our side of the key exchange; see KeyExchange.kt for how it keeps out people who know the link. */
+export async function createExchange(ticket) {
+  const algorithm = { name: 'ECDH', namedCurve: 'P-256' };
+  const pair = await crypto.subtle.generateKey(algorithm, false, ['deriveBits']);
+  const publicKey = toBase64(new Uint8Array(await crypto.subtle.exportKey('spki', pair.publicKey)));
+  return {
+    publicKey,
+    commitment: await commitmentOf(publicKey),
+    async agree(hostKey) {
+      const other = await crypto.subtle.importKey('spki', fromBase64(hostKey), algorithm, false, []);
+      const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: other }, pair.privateKey, 256);
+      return openSession(ticket, shared, publicKey, hostKey);
+    },
+  };
+}
+
+/** Signs the connection details, so that they can only come from the device whose code was compared. */
+export async function openSession(ticket, shared, supporterKey, hostKey) {
+  const base = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveBits']);
+  const derive = purpose => crypto.subtle.deriveBits({
+    name: 'HKDF', hash: 'SHA-256', salt: ticket.sessionSalt, info: encoder.encode(`familysupport/v2/${purpose}\n${supporterKey}\n${hostKey}`),
+  }, base, 256);
+  const key = await crypto.subtle.importKey('raw', await derive('signature'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  const content = (message, direction) => encoder.encode(`${direction}\n${message.kind}\n${message.connection}\n${message.sdp ?? ''}`);
+  return {
+    code: String(new DataView(await derive('code')).getUint32(0) % 10_000).padStart(4, '0'),
+    async sign(message, direction = 'supporter>host') {
+      return { ...message, signature: toBase64(new Uint8Array(await crypto.subtle.sign('HMAC', key, content(message, direction)))) };
+    },
+    async verify(message, direction = 'host>supporter') {
+      return !!message.signature && crypto.subtle.verify('HMAC', key, fromBase64(message.signature), content(message, direction));
+    },
+  };
 }
 
 /** The public server only forwards complete PeerJS messages; "metadata" is their field for application data. */
@@ -109,6 +149,8 @@ const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stu
 const TICK_MS = 3_000;
 const NEGOTIATION_TIMEOUT_MS = 20_000;
 const INTERRUPTION_TIMEOUT_MS = 6_000;
+/** Somebody in between could otherwise start over until the codes agree by chance. */
+const MAX_EXCHANGES = 5;
 const GRACE_PERIOD_MS = 30 * 60_000;
 
 /** Connection to the signaling server that reconnects on its own until closed. */
@@ -131,10 +173,10 @@ class Signaling {
     this.#connect();
   }
 
-  /** Messages are encrypted asynchronously, hence the queue that keeps their order. */
+  /** Messages are signed (hence possibly a promise) and encrypted asynchronously; the queue keeps their order. */
   send(message) {
     this.#outgoing = this.#outgoing.then(async () => {
-      const envelope = wrap(this.#ticket.hostPeerId, await seal(this.#ticket.key, message));
+      const envelope = wrap(this.#ticket.hostPeerId, await seal(this.#ticket.key, await message));
       if (this.#online) this.#socket.send(envelope);
     });
   }
@@ -181,7 +223,7 @@ class Signaling {
 
 /**
  * Session with one sharing device; reconnects on its own until ended.
- * States: signaling, joining, unavailable, approval, pending, busy, noRoute, reconnecting, connected, ended.
+ * States: signaling, joining, unavailable, approval, pending, outdated, busy, noRoute, reconnecting, connected, ended.
  */
 export class Session {
   state = 'signaling';
@@ -194,7 +236,12 @@ export class Session {
 
   #changed;
   #signaling;
-  #connection = randomHex(8);
+  #ticket;
+  #connection;
+  #exchange; // promise
+  #exchangeCount = 0;
+  #hostKey = null; // settled with the first answer to #exchange
+  #session = null;
   #peer = null; // { pc, channel, createdAt, interruptedAt, early }
   #lastConnected = Date.now();
   #wasConnected = false;
@@ -203,6 +250,8 @@ export class Session {
   /** @param changed called after every change of the public properties */
   constructor(ticket, changed) {
     this.#changed = changed;
+    this.#ticket = ticket;
+    this.#startExchange();
     this.#signaling = new Signaling(ticket, {
       online: online => {
         if (this.#peer) return;
@@ -239,7 +288,52 @@ export class Session {
   }
 
   #signal(kind, extra) { this.#signaling.send({ kind, connection: this.#connection, mLine: 0, ...extra }); }
-  #join() { this.#signal('Join'); }
+  #signalSigned(kind, extra) {
+    this.#signaling.send(this.#session.sign({ kind, connection: this.#connection, mLine: 0, ...extra }));
+  }
+
+  #startExchange() {
+    this.#connection = randomHex(8);
+    this.#exchange = createExchange(this.#ticket);
+    this.#exchangeCount++;
+    this.#hostKey = this.#session = this.code = null;
+  }
+
+  async #join() {
+    const connection = this.#connection;
+    const { commitment } = await this.#exchange;
+    if (connection === this.#connection && this.state !== 'ended') this.#signal('Join', { commitment });
+  }
+
+  async #onHostKey(key) {
+    if (!key) {
+      this.#set('outdated');
+      return;
+    }
+    const exchange = await this.#exchange;
+    if (!this.#hostKey) {
+      this.#session = await exchange.agree(key);
+      this.#hostKey = key;
+      this.code = this.#session.code;
+    } else if (key !== this.#hostKey) {
+      // The other app was restarted. Our key is known by now, so it must not be used again.
+      if (this.#exchangeCount >= MAX_EXCHANGES) {
+        this.end();
+      } else {
+        this.#startExchange();
+        this.#join();
+      }
+      return;
+    }
+    this.#signal('Reveal', { key: exchange.publicKey });
+    this.#set('approval');
+  }
+
+  async #isGenuine(message) {
+    // Versions before 0.1.4 connect without asking.
+    if (!this.#session) this.#set('outdated');
+    return !!await this.#session?.verify(message);
+  }
 
   #tick() {
     const peer = this.#peer, now = Date.now();
@@ -263,12 +357,14 @@ export class Session {
       this.rejected = !this.#wasConnected;
       this.end();
     } else if (message.kind === 'Pending' && !peer) {
-      this.code = message.code ?? null;
-      this.#set(this.code ? 'approval' : 'pending');
-    }
-    else if (message.kind === 'Busy' && !peer) this.#set('busy');
-    else if (message.kind === 'Offer' && !peer) await this.#answer(message.sdp);
-    else if (message.kind === 'Ice' && peer) {
+      await this.#onHostKey(message.key);
+    } else if (message.kind === 'Accepted' && !peer && this.#session) {
+      this.#set('pending');
+    } else if (message.kind === 'Busy' && !peer) {
+      this.#set('busy');
+    } else if (message.kind === 'Offer' && !peer) {
+      if (await this.#isGenuine(message)) await this.#answer(message.sdp);
+    } else if (message.kind === 'Ice' && peer && await this.#isGenuine(message)) {
       const candidate = { candidate: message.sdp, sdpMid: message.mid, sdpMLineIndex: message.mLine };
       if (peer.early) peer.early.push(candidate); else await peer.pc.addIceCandidate(candidate);
     }
@@ -283,7 +379,7 @@ export class Session {
 
     pc.onicecandidate = current(({ candidate }) => {
       if (candidate?.candidate)
-        this.#signal('Ice', { sdp: candidate.candidate, mid: candidate.sdpMid, mLine: candidate.sdpMLineIndex });
+        this.#signalSigned('Ice', { sdp: candidate.candidate, mid: candidate.sdpMid, mLine: candidate.sdpMLineIndex });
     });
     pc.ontrack = current(event => {
       // Shows frames as soon as they arrive; smooth playback matters less than a quick reaction.
@@ -319,7 +415,7 @@ export class Session {
     const answer = await pc.createAnswer();
     if (this.#peer !== peer) return;
     // Announce first: setting the description starts producing candidates, which must arrive later.
-    this.#signal('Answer', { sdp: answer.sdp });
+    this.#signalSigned('Answer', { sdp: answer.sdp });
     await pc.setLocalDescription(answer);
   }
 

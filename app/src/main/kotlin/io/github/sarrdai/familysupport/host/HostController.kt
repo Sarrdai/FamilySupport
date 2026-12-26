@@ -11,7 +11,9 @@ import io.github.sarrdai.familysupport.MainThread
 import io.github.sarrdai.familysupport.Notifications
 import io.github.sarrdai.familysupport.Preferences
 import io.github.sarrdai.familysupport.core.ControlMessage
+import io.github.sarrdai.familysupport.core.KeyExchange
 import io.github.sarrdai.familysupport.core.PeerRole
+import io.github.sarrdai.familysupport.core.SecureSession
 import io.github.sarrdai.familysupport.core.SessionTicket
 import io.github.sarrdai.familysupport.core.SignalKind
 import io.github.sarrdai.familysupport.core.SignalMessage
@@ -19,8 +21,6 @@ import io.github.sarrdai.familysupport.core.SignalingClient
 import io.github.sarrdai.familysupport.core.TicketStore
 import io.github.sarrdai.familysupport.rtc.RtcPeer
 import io.github.sarrdai.familysupport.rtc.ScreenCapture
-import java.security.SecureRandom
-import java.util.Locale
 
 enum class HostState { Offline, Ready, ApprovalNeeded, ConsentNeeded, Waiting, Connecting, Connected }
 
@@ -36,15 +36,18 @@ object HostController {
     /** Waiting supporters repeat their request every few seconds; a silent one has left. */
     private const val REQUEST_TIMEOUT_MS = 15_000L
 
+    /** Somebody with the link could otherwise ask again and again until the codes agree by chance. */
+    private const val MAX_REQUESTS = 10
+
     /** Supporter's address together with the id of its connection attempt. */
     private data class Caller(val source: String, val connection: String)
 
-    /**
-     * A supporter who has to be let in by the user. The code is chosen here and not by the supporter, so that
-     * a stranger with the link cannot present the code of the person the user is talking to.
-     */
-    private class Request(var caller: Caller) {
-        val code = "%04d".format(Locale.ROOT, SecureRandom().nextInt(10_000))
+    /** A supporter who has to be let in by the user; recognized by [commitment], which only it can sign for. */
+    private class Request(var caller: Caller, val commitment: String, ticket: SessionTicket) {
+        val exchange = KeyExchange(ticket, PeerRole.Host)
+
+        /** Available once the supporter has revealed its key. */
+        var session: SecureSession? = null
         var approved = false
         var lastSeen = SystemClock.elapsedRealtime()
     }
@@ -58,8 +61,9 @@ object HostController {
     private var caller: Caller? = null
     private var request: Request? = null
 
-    /** Address of the supporter the user has let in; may reconnect without asking again until sharing ends. */
-    private var approvedSource: String? = null
+    /** The supporter the user has let in; may reconnect without asking again until sharing ends. */
+    private var admitted: Request? = null
+    private var requestCount = 0
     private val sentToCaller = mutableListOf<SignalMessage>()
     private var cpuLock: PowerManager.WakeLock? = null
     private var screenLock: PowerManager.WakeLock? = null
@@ -73,7 +77,8 @@ object HostController {
 
     val state: HostState
         get() = when {
-            request != null -> if (request?.approved == true) HostState.ConsentNeeded else HostState.ApprovalNeeded
+            approvalCode != null -> HostState.ApprovalNeeded
+            request?.approved == true -> HostState.ConsentNeeded
             peer?.isConnected == true -> HostState.Connected
             peer != null -> HostState.Connecting
             !signalingOnline -> HostState.Offline
@@ -82,7 +87,7 @@ object HostController {
         }
 
     /** Code to compare while [state] is [HostState.ApprovalNeeded]. */
-    val approvalCode: String? get() = request?.takeUnless { it.approved }?.code
+    val approvalCode: String? get() = request?.takeUnless { it.approved }?.session?.code
 
     fun isOwnTicket(other: SessionTicket) = other.token == tickets.currentToken
 
@@ -102,7 +107,7 @@ object HostController {
     private fun goOffline() {
         closePeer(notify = true)
         request = null
-        approvedSource = null
+        admitted = null
         stopHousekeeping?.invoke()
         stopHousekeeping = null
         signaling?.close()
@@ -115,6 +120,7 @@ object HostController {
     fun renewTicket() {
         goOffline()
         tickets.renew()
+        requestCount = 0
         goOnline()
     }
 
@@ -126,9 +132,10 @@ object HostController {
 
     /** The user has compared the code and lets the supporter in. */
     fun approve() {
-        val accepted = request?.takeUnless { it.approved } ?: return
+        val accepted = request?.takeIf { !it.approved && it.session != null } ?: return
         accepted.approved = true
-        approvedSource = accepted.caller.source
+        admitted = accepted
+        requestCount = 0
         if (isSharing) {
             request = null
             connect(accepted.caller)
@@ -153,7 +160,7 @@ object HostController {
     private fun rejectRequest() {
         request?.caller?.let { signaling?.send(it.source, SignalMessage(SignalKind.Bye, it.connection)) }
         request = null
-        approvedSource = null
+        admitted = null
     }
 
     /** Called by [HostService] once it runs in the foreground, as Android requires for capturing. */
@@ -176,7 +183,7 @@ object HostController {
     fun stopSharing() {
         val running = capture ?: return
         closePeer(notify = true)
-        approvedSource = null
+        admitted = null
         capture = null
         running.stop()
         cpuLock?.release()
@@ -218,7 +225,8 @@ object HostController {
 
     private fun onSignal(from: Caller, message: SignalMessage) {
         when (message.kind) {
-            SignalKind.Join -> onJoin(from)
+            SignalKind.Join -> onJoin(from, message.commitment)
+            SignalKind.Reveal -> request?.takeIf { it.caller == from }?.let { onReveal(it, message.key.orEmpty()) }
             SignalKind.Bye -> when (from) {
                 caller -> closePeer(notify = false)
                 request?.caller -> {
@@ -226,58 +234,71 @@ object HostController {
                     notifyChanged()
                 }
             }
-            SignalKind.Answer, SignalKind.Ice -> if (from == caller) peer?.onRemoteSignal(message)
+            SignalKind.Answer, SignalKind.Ice -> if (from == caller && admitted?.session?.verify(message) == true) peer?.onRemoteSignal(message)
             else -> {}
         }
     }
 
-    private fun onJoin(from: Caller) {
+    private fun onJoin(from: Caller, commitment: String?) {
         if (!tickets.isValid) return
         when {
+            // Versions before 0.1.5 cannot prove who they are.
+            commitment == null -> signaling?.send(from.source, SignalMessage(SignalKind.Bye, from.connection))
             // The supporter did not hear from us, probably because messages were lost.
             peer != null && from == caller -> sentToCaller.forEach { signaling?.send(from.source, it) }
             // An interrupted connection is probably the same supporter whose app was restarted.
             peer?.interruptedForMs == 0L && from.source != caller?.source ->
                 signaling?.send(from.source, SignalMessage(SignalKind.Busy, from.connection))
-            isSharing && from.source == approvedSource -> connect(from)
-            else -> onRequest(from)
+            isSharing && commitment == admitted?.commitment -> connect(from)
+            else -> onRequest(from, commitment)
         }
     }
 
-    private fun onRequest(from: Caller) {
+    private fun onRequest(from: Caller, commitment: String) {
         val current = request
-        if (current != null && current.caller.source != from.source) {
+        if (current != null && current.commitment != commitment) {
             signaling?.send(from.source, SignalMessage(SignalKind.Busy, from.connection))
             return
         }
-        val pending = current ?: Request(from).also { request = it }
+        if (current == null && ++requestCount > MAX_REQUESTS) {
+            renewTicket()
+            return
+        }
+        val pending = current ?: Request(from, commitment, ticket).also { request = it }
         pending.caller = from
         pending.lastSeen = SystemClock.elapsedRealtime()
         answerRequest(pending)
-        if (current == null) {
-            notifyChanged()
-            if (!MainActivity.isVisible) ApprovalActivity.openFromBackground(pending.code)
-        }
+    }
+
+    private fun onReveal(pending: Request, key: String) {
+        if (pending.session != null || KeyExchange.commitmentOf(key) != pending.commitment) return
+        val session = pending.exchange.agree(key) ?: return
+        pending.session = session
+        notifyChanged()
+        if (!MainActivity.isVisible) ApprovalActivity.openFromBackground(session.code)
     }
 
     private fun answerRequest(pending: Request) = signaling?.send(
         pending.caller.source,
-        SignalMessage(SignalKind.Pending, pending.caller.connection, code = pending.code.takeUnless { pending.approved }),
+        if (pending.approved) SignalMessage(SignalKind.Accepted, pending.caller.connection)
+        else SignalMessage(SignalKind.Pending, pending.caller.connection, key = pending.exchange.publicKey),
     )
 
     private fun connect(newCaller: Caller) {
         val video = capture?.track ?: return
+        val session = admitted?.session ?: return
         closePeer(notify = false)
         caller = newCaller
         sentToCaller.clear()
-        peer = RtcPeer(newCaller.connection, PeerEvents(newCaller)).also { it.offer(video) }
+        peer = RtcPeer(newCaller.connection, PeerEvents(newCaller, session)).also { it.offer(video) }
         notifyChanged()
     }
 
-    private class PeerEvents(private val target: Caller) : RtcPeer.Listener {
+    private class PeerEvents(private val target: Caller, private val session: SecureSession) : RtcPeer.Listener {
         override fun onSignal(message: SignalMessage) {
-            sentToCaller += message
-            signaling?.send(target.source, message)
+            val signed = session.sign(message)
+            sentToCaller += signed
+            signaling?.send(target.source, signed)
         }
 
         override fun onConnected() {
@@ -328,6 +349,7 @@ object HostController {
             // Drop the expired identity first so that nobody can still reach us through the old link.
             goOffline()
             tickets.revoke()
+            requestCount = 0
             stopSharing()
             if (MainActivity.isVisible) goOnline()
         }

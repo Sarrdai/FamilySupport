@@ -7,6 +7,7 @@ const STATUS = {
   unavailable: 'Das andere Gerät ist nicht erreichbar.\nIst FamilySupport dort geöffnet? Möglicherweise ist der Link abgelaufen.',
   approval: 'Nenne diesen Code am Telefon. Auf dem anderen Gerät muss derselbe Code angenommen werden.',
   pending: 'Auf dem anderen Gerät muss jetzt die Bildschirmfreigabe bestätigt werden …',
+  outdated: 'Auf dem anderen Gerät ist eine ältere Version von FamilySupport installiert. Bitte dort zuerst aktualisieren.',
   busy: 'Das andere Gerät ist bereits verbunden. Neuer Versuch läuft …',
   noRoute: 'Direkte Verbindung noch nicht möglich. Neuer Versuch läuft …\nAm besten auf beiden Geräten WLAN verwenden.',
   reconnecting: 'Verbindung unterbrochen. Neuer Versuch läuft …',

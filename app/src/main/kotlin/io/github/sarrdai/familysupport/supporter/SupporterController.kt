@@ -8,7 +8,9 @@ import io.github.sarrdai.familysupport.BuildConfig
 import io.github.sarrdai.familysupport.MainThread
 import io.github.sarrdai.familysupport.R
 import io.github.sarrdai.familysupport.core.ControlMessage
+import io.github.sarrdai.familysupport.core.KeyExchange
 import io.github.sarrdai.familysupport.core.PeerRole
+import io.github.sarrdai.familysupport.core.SecureSession
 import io.github.sarrdai.familysupport.core.SessionTicket
 import io.github.sarrdai.familysupport.core.SignalKind
 import io.github.sarrdai.familysupport.core.SignalMessage
@@ -24,6 +26,7 @@ enum class SupporterState(@param:StringRes val text: Int) {
     Unavailable(R.string.sup_unavailable),
     Approval(R.string.sup_approval),
     Pending(R.string.sup_pending),
+    Outdated(R.string.sup_outdated),
     Busy(R.string.sup_busy),
     NoRoute(R.string.sup_no_route),
     Reconnecting(R.string.sup_reconnecting),
@@ -37,11 +40,20 @@ object SupporterController {
     private const val NEGOTIATION_TIMEOUT_MS = 20_000L
     private const val INTERRUPTION_TIMEOUT_MS = 6_000L
 
+    /** Somebody in between could otherwise start over until the codes agree by chance. */
+    private const val MAX_EXCHANGES = 5
+
     private var signaling: SignalingClient? = null
     private var ticket: SessionTicket? = null
     private var stopTimer: (() -> Unit)? = null
     private var peer: RtcPeer? = null
     private var connection = ""
+    private var exchange: KeyExchange? = null
+    private var exchangeCount = 0
+
+    /** Key of the other device; settled with the first answer to [exchange]. */
+    private var hostKey: String? = null
+    private var session: SecureSession? = null
     private var lastConnected = 0L
     private var wasConnected = false
 
@@ -59,8 +71,7 @@ object SupporterController {
         private set
 
     /** Code to compare with the other device while it has to let us in. */
-    var approvalCode: String? = null
-        private set
+    val approvalCode: String? get() = session?.code
 
     /** Whether the last session ended before the other device let us in. */
     var wasRejected = false
@@ -77,11 +88,11 @@ object SupporterController {
         if (isActive && ticket?.token == newTicket.token) return
         end()
         ticket = newTicket
-        connection = randomHex(8)
+        exchangeCount = 0
+        startExchange(newTicket)
         lastConnected = SystemClock.elapsedRealtime()
         wasConnected = false
         controlEnabled = false
-        approvalCode = null
         wasRejected = false
         signaling = SignalingClient(BuildConfig.SIGNALING_URL, newTicket, PeerRole.Supporter, SignalingEvents())
         stopTimer = MainThread.every(TICK_MS, ::tick)
@@ -111,7 +122,15 @@ object SupporterController {
         ticket?.let { signaling?.send(it.hostPeerId, message) }
     }
 
-    private fun join() = signal(SignalMessage(SignalKind.Join, connection))
+    private fun startExchange(ticket: SessionTicket) {
+        connection = randomHex(8)
+        exchange = KeyExchange(ticket, PeerRole.Supporter)
+        exchangeCount++
+        hostKey = null
+        session = null
+    }
+
+    private fun join() = signal(SignalMessage(SignalKind.Join, connection, commitment = exchange?.commitment))
 
     private fun tick() {
         val peer = peer
@@ -155,17 +174,15 @@ object SupporterController {
     private fun onSignal(message: SignalMessage) {
         val current = peer
         when (message.kind) {
-            SignalKind.Pending -> if (current == null) {
-                approvalCode = message.code
-                state = if (message.code != null) SupporterState.Approval else SupporterState.Pending
-            }
+            SignalKind.Pending -> if (current == null) onHostKey(message.key)
+            SignalKind.Accepted -> if (current == null && session != null) state = SupporterState.Pending
             SignalKind.Busy -> if (current == null) state = SupporterState.Busy
-            SignalKind.Offer -> if (current == null) {
+            SignalKind.Offer -> if (current == null && isGenuine(message)) {
                 // Keep showing the reason while retrying.
                 if (state != SupporterState.NoRoute && state != SupporterState.Reconnecting) state = SupporterState.Joining
                 peer = RtcPeer(connection, PeerEvents()).also { it.onRemoteSignal(message) }
             }
-            SignalKind.Ice -> current?.onRemoteSignal(message)
+            SignalKind.Ice -> if (isGenuine(message)) current?.onRemoteSignal(message)
             SignalKind.Bye -> {
                 wasRejected = !wasConnected
                 end()
@@ -174,8 +191,38 @@ object SupporterController {
         }
     }
 
+    private fun onHostKey(key: String?) {
+        if (key == null) {
+            state = SupporterState.Outdated
+            return
+        }
+        if (hostKey == null) {
+            session = exchange?.agree(key) ?: return
+            hostKey = key
+        } else if (key != hostKey) {
+            // The other app was restarted. Our key is known by now, so it must not be used again.
+            if (exchangeCount >= MAX_EXCHANGES) {
+                end()
+            } else {
+                ticket?.let(::startExchange)
+                join()
+            }
+            return
+        }
+        signal(SignalMessage(SignalKind.Reveal, connection, key = exchange?.publicKey))
+        state = SupporterState.Approval
+    }
+
+    private fun isGenuine(message: SignalMessage): Boolean {
+        // Versions before 0.1.4 connect without asking.
+        if (session == null) state = SupporterState.Outdated
+        return session?.verify(message) == true
+    }
+
     private class PeerEvents : RtcPeer.Listener {
-        override fun onSignal(message: SignalMessage) = signal(message)
+        override fun onSignal(message: SignalMessage) {
+            session?.let { signal(it.sign(message)) }
+        }
 
         override fun onVideo(track: VideoTrack) {
             video = track

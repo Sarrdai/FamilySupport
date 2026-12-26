@@ -55,6 +55,10 @@ In dieser Zeit kann sich die helfende Person erneut verbinden, solange die Freig
 - STUN-Server von Google und Cloudflare teilen den Geräten ihre öffentliche Adresse mit.
 - **Der Link allein genügt nicht:** Jede neue Verbindung muss nach Vergleich des Codes angenommen werden. Danach darf sich
   dasselbe Gerät bis zum Ende der Freigabe ohne Rückfrage neu verbinden.
+- **Der Code entlarvt auch einen Zwischenmann:** Beide Geräte berechnen ihn aus frisch erzeugten Schlüsseln (ECDH), auf die sie
+  sich vorher festlegen. Säße jemand mit dem Link dazwischen, sähen beide verschiedene Codes (Zufallstreffer 1 : 10 000 je
+  Versuch, nach zehn Anfragen gilt der Link nicht mehr). Verbindungsdaten ohne passende Signatur werden verworfen.
+- **Der Code sagt nicht, wer am Telefon ist.** Wer sich am Telefon als jemand anderes ausgibt, kann den richtigen Code nennen.
 
 Grenzen: Ohne Relay kommt in manchen Mobilfunk- oder Firmennetzen keine Verbindung zustande; dann hilft WLAN.
 Geschützte Inhalte, etwa in vielen Banking-Apps, zeigt Android in der Übertragung schwarz an.

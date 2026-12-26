@@ -7,18 +7,18 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-enum class PeerRole { Host, Supporter }
+/** [direction] is bound to everything a side sends, which prevents reflecting its own messages back to it. */
+enum class PeerRole(val direction: String) { Host("host>supporter"), Supporter("supporter>host") }
 
 /**
- * Authenticated encryption of signaling messages. As the DTLS fingerprints travel inside these messages,
- * a malicious signaling server can neither read them nor place itself between the two devices.
+ * Authenticated encryption of signaling messages, so that the server and everybody else without the link can neither
+ * read nor forge them. [SecureSession] protects against those who do have the link.
  */
 class SignalCipher(ticket: SessionTicket, role: PeerRole) {
     private val key = SecretKeySpec(ticket.deriveKey(), "AES")
 
-    // Binding the direction prevents the server from reflecting our own messages back to us.
-    private val outbound = (if (role == PeerRole.Host) HOST_TO_SUPPORTER else SUPPORTER_TO_HOST).toByteArray()
-    private val inbound = (if (role == PeerRole.Host) SUPPORTER_TO_HOST else HOST_TO_SUPPORTER).toByteArray()
+    private val outbound = role.direction.toByteArray()
+    private val inbound = (if (role == PeerRole.Host) PeerRole.Supporter else PeerRole.Host).direction.toByteArray()
 
     fun encrypt(message: SignalMessage): String {
         val nonce = ByteArray(NONCE_BYTES).also(SecureRandom()::nextBytes)
@@ -46,7 +46,5 @@ class SignalCipher(ticket: SessionTicket, role: PeerRole) {
 
     private companion object {
         const val NONCE_BYTES = 12
-        const val HOST_TO_SUPPORTER = "host>supporter"
-        const val SUPPORTER_TO_HOST = "supporter>host"
     }
 }
