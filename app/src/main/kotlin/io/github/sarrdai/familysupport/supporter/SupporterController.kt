@@ -22,6 +22,7 @@ enum class SupporterState(@param:StringRes val text: Int) {
     Signaling(R.string.sup_signaling),
     Joining(R.string.sup_joining),
     Unavailable(R.string.sup_unavailable),
+    Approval(R.string.sup_approval),
     Pending(R.string.sup_pending),
     Busy(R.string.sup_busy),
     NoRoute(R.string.sup_no_route),
@@ -57,6 +58,14 @@ object SupporterController {
     var controlEnabled = false
         private set
 
+    /** Code to compare with the other device while it has to let us in. */
+    var approvalCode: String? = null
+        private set
+
+    /** Whether the last session ended before the other device let us in. */
+    var wasRejected = false
+        private set
+
     /** Remote screen; listeners are told about its removal before the track becomes unusable. */
     var video: VideoTrack? = null
         private set(value) {
@@ -72,6 +81,8 @@ object SupporterController {
         lastConnected = SystemClock.elapsedRealtime()
         wasConnected = false
         controlEnabled = false
+        approvalCode = null
+        wasRejected = false
         signaling = SignalingClient(BuildConfig.SIGNALING_URL, newTicket, PeerRole.Supporter, SignalingEvents())
         stopTimer = MainThread.every(TICK_MS, ::tick)
         App.context.startForegroundService(Intent(App.context, SupporterService::class.java))
@@ -144,7 +155,10 @@ object SupporterController {
     private fun onSignal(message: SignalMessage) {
         val current = peer
         when (message.kind) {
-            SignalKind.Pending -> if (current == null) state = SupporterState.Pending
+            SignalKind.Pending -> if (current == null) {
+                approvalCode = message.code
+                state = if (message.code != null) SupporterState.Approval else SupporterState.Pending
+            }
             SignalKind.Busy -> if (current == null) state = SupporterState.Busy
             SignalKind.Offer -> if (current == null) {
                 // Keep showing the reason while retrying.
@@ -152,7 +166,10 @@ object SupporterController {
                 peer = RtcPeer(connection, PeerEvents()).also { it.onRemoteSignal(message) }
             }
             SignalKind.Ice -> current?.onRemoteSignal(message)
-            SignalKind.Bye -> end()
+            SignalKind.Bye -> {
+                wasRejected = !wasConnected
+                end()
+            }
             else -> {}
         }
     }

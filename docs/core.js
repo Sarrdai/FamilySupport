@@ -181,11 +181,15 @@ class Signaling {
 
 /**
  * Session with one sharing device; reconnects on its own until ended.
- * States: signaling, joining, unavailable, pending, busy, noRoute, reconnecting, connected, ended.
+ * States: signaling, joining, unavailable, approval, pending, busy, noRoute, reconnecting, connected, ended.
  */
 export class Session {
   state = 'signaling';
   controlEnabled = false;
+  /** Code to compare with the other device in the state "approval". */
+  code = null;
+  /** Whether the session ended before the other device let us in. */
+  rejected = false;
   stream = null;
 
   #changed;
@@ -255,8 +259,13 @@ export class Session {
 
   async #onSignal(message) {
     const peer = this.#peer;
-    if (message.kind === 'Bye') this.end();
-    else if (message.kind === 'Pending' && !peer) this.#set('pending');
+    if (message.kind === 'Bye') {
+      this.rejected = !this.#wasConnected;
+      this.end();
+    } else if (message.kind === 'Pending' && !peer) {
+      this.code = message.code ?? null;
+      this.#set(this.code ? 'approval' : 'pending');
+    }
     else if (message.kind === 'Busy' && !peer) this.#set('busy');
     else if (message.kind === 'Offer' && !peer) await this.#answer(message.sdp);
     else if (message.kind === 'Ice' && peer) {

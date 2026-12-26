@@ -9,12 +9,14 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
+import io.github.sarrdai.familysupport.host.ApprovalActivity
 
 object Notifications {
     const val HOST_ID = 1
     const val SUPPORTER_ID = 2
     const val ACTION_STOP = "stop"
     private const val ALERT_ID = 3
+    private const val APPROVAL_ID = 4
     private const val SESSION_CHANNEL = "session"
     private const val ALERT_CHANNEL = "alert"
 
@@ -50,6 +52,22 @@ object Notifications {
     }
 
     fun update(id: Int, notification: Notification) = manager.notify(id, notification)
+
+    /** Shown while another app is in front; tapping it opens the question. */
+    fun askApproval(context: Context, code: String) = manager.notify(
+        APPROVAL_ID,
+        Notification.Builder(context, ALERT_CHANNEL)
+            .setSmallIcon(R.drawable.ic_support)
+            .setColor(context.getColor(R.color.primary))
+            .setContentTitle(context.getString(R.string.approval_notification, code))
+            .setContentText(context.getString(R.string.approval_open))
+            .setContentIntent(PendingIntent.getActivity(context, 0, ApprovalActivity.intent(context), PendingIntent.FLAG_IMMUTABLE))
+            .setCategory(Notification.CATEGORY_CALL)
+            .setOngoing(true)
+            .build(),
+    )
+
+    fun cancelApproval() = manager.cancel(APPROVAL_ID)
 
     /** Heads-up so that nobody can watch the screen unnoticed. */
     fun alertConnected(context: Context) = manager.notify(

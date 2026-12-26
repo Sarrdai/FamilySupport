@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:scrollbars="none"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+  <LinearLayout style="@style/Card" android:layout_margin="16dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <TextView style="@style/Text.Title" android:text="@string/approval_title" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView style="@style/Text.Body" android:text="@string/approval_text" android:textSize="16sp" android:layout_marginTop="8dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/code" style="@style/Text.Code" android:background="@drawable/field" android:layout_marginTop="16dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView style="@style/Text.Body" android:text="@string/approval_warning" android:textColor="@color/on_error_container"
+        android:background="@drawable/warning" android:padding="16dp" android:layout_marginTop="16dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <io.github.sarrdai.familysupport.IconButton android:id="@+id/accept" style="@style/Button.Filled" android:text="@string/approval_accept"
+        android:layout_marginTop="20dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <io.github.sarrdai.familysupport.IconButton android:id="@+id/reject" style="@style/Button.Tonal" android:text="@string/approval_reject"
+        android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" />
+  </LinearLayout>
+</ScrollView>

@@ -8,8 +8,10 @@ Eine App für beide Seiten (Android 8 oder neuer), geschrieben in Kotlin mit Web
 **Hilfe bekommen**
 
 1. App öffnen und den QR-Code scannen lassen oder *Link senden* antippen.
-2. Bildschirmfreigabe bestätigen.
-3. Einmalig: *Fernsteuerung einrichten*. Android verlangt, dass man diese Bedienungshilfe selbst einschaltet.
+2. Meldet sich jemand, am Telefon den angezeigten Code vergleichen und annehmen. Beide Geräte zeigen denselben.
+   **Ohne selbst um Hilfe gebeten zu haben, immer ablehnen**; der Link wird dann ungültig.
+3. Bildschirmfreigabe bestätigen (bei *Link senden* schon vorher).
+4. Einmalig: *Fernsteuerung einrichten*. Android verlangt, dass man diese Bedienungshilfe selbst einschaltet.
    Bei einer APK außerhalb des Play Stores ist der Schalter ab Android 13 zunächst gesperrt:
    *App-Info → ⋮ → Eingeschränkte Einstellungen zulassen*.
 
@@ -51,7 +53,8 @@ In dieser Zeit kann sich die helfende Person erneut verbinden, solange die Freig
 - Nur zum Kennenlernen dient der öffentliche PeerJS-Server. Die Nachrichten darüber sind mit einem Schlüssel aus dem
   Link verschlüsselt (AES-GCM), der Server kann also weder mitlesen noch sich dazwischenschalten.
 - STUN-Server von Google und Cloudflare teilen den Geräten ihre öffentliche Adresse mit.
-- **Der Link ist der Schlüssel:** Wer ihn hat, kann das Gerät bedienen, solange er gilt.
+- **Der Link allein genügt nicht:** Jede neue Verbindung muss nach Vergleich des Codes angenommen werden. Danach darf sich
+  dasselbe Gerät bis zum Ende der Freigabe ohne Rückfrage neu verbinden.
 
 Grenzen: Ohne Relay kommt in manchen Mobilfunk- oder Firmennetzen keine Verbindung zustande; dann hilft WLAN.
 Geschützte Inhalte, etwa in vielen Banking-Apps, zeigt Android in der Übertragung schwarz an.

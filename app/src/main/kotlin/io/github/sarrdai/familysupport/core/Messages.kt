@@ -12,6 +12,7 @@ enum class SignalKind { Join, Pending, Busy, Offer, Answer, Ice, Bye }
 /**
  * Message exchanged through the signaling server, always encrypted with the ticket key.
  * [connection] is a random id chosen by the supporter per attempt; stale messages are dropped by it.
+ * [code] accompanies [SignalKind.Pending] while the sharing side still has to compare it and accept the supporter.
  */
 data class SignalMessage(
     val kind: SignalKind,
@@ -19,17 +20,18 @@ data class SignalMessage(
     val sdp: String? = null,
     val mid: String? = null,
     val mLine: Int = 0,
+    val code: String? = null,
 ) {
     fun toJson(): String = JSONObject()
         .put("kind", kind.name).put("connection", connection)
-        .putOpt("sdp", sdp).putOpt("mid", mid).put("mLine", mLine).toString()
+        .putOpt("sdp", sdp).putOpt("mid", mid).put("mLine", mLine).putOpt("code", code).toString()
 
     companion object {
         fun parse(json: String): SignalMessage? = parseOrNull {
             val o = JSONObject(json)
             SignalMessage(
                 SignalKind.valueOf(o.getString("kind")), o.getString("connection"),
-                o.stringOrNull("sdp"), o.stringOrNull("mid"), o.optInt("mLine"),
+                o.stringOrNull("sdp"), o.stringOrNull("mid"), o.optInt("mLine"), o.stringOrNull("code"),
             )
         }
     }

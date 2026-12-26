@@ -3,6 +3,7 @@ package io.github.sarrdai.familysupport.host
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
+import android.os.SystemClock
 import io.github.sarrdai.familysupport.App
 import io.github.sarrdai.familysupport.BuildConfig
 import io.github.sarrdai.familysupport.MainActivity
@@ -18,8 +19,10 @@ import io.github.sarrdai.familysupport.core.SignalingClient
 import io.github.sarrdai.familysupport.core.TicketStore
 import io.github.sarrdai.familysupport.rtc.RtcPeer
 import io.github.sarrdai.familysupport.rtc.ScreenCapture
+import java.security.SecureRandom
+import java.util.Locale
 
-enum class HostState { Offline, Ready, ConsentNeeded, Waiting, Connecting, Connected }
+enum class HostState { Offline, Ready, ApprovalNeeded, ConsentNeeded, Waiting, Connecting, Connected }
 
 /**
  * The side that shares its screen. Lives independently of the activity: while the activity is visible it only
@@ -30,8 +33,21 @@ object HostController {
     private const val NEGOTIATION_TIMEOUT_MS = 25_000L
     private const val INTERRUPTION_TIMEOUT_MS = 12_000L
 
+    /** Waiting supporters repeat their request every few seconds; a silent one has left. */
+    private const val REQUEST_TIMEOUT_MS = 15_000L
+
     /** Supporter's address together with the id of its connection attempt. */
     private data class Caller(val source: String, val connection: String)
+
+    /**
+     * A supporter who has to be let in by the user. The code is chosen here and not by the supporter, so that
+     * a stranger with the link cannot present the code of the person the user is talking to.
+     */
+    private class Request(var caller: Caller) {
+        val code = "%04d".format(Locale.ROOT, SecureRandom().nextInt(10_000))
+        var approved = false
+        var lastSeen = SystemClock.elapsedRealtime()
+    }
 
     private val tickets = TicketStore(Preferences)
     private var signaling: SignalingClient? = null
@@ -40,7 +56,10 @@ object HostController {
     private var capture: ScreenCapture? = null
     private var peer: RtcPeer? = null
     private var caller: Caller? = null
-    private var pendingCaller: Caller? = null
+    private var request: Request? = null
+
+    /** Address of the supporter the user has let in; may reconnect without asking again until sharing ends. */
+    private var approvedSource: String? = null
     private val sentToCaller = mutableListOf<SignalMessage>()
     private var cpuLock: PowerManager.WakeLock? = null
     private var screenLock: PowerManager.WakeLock? = null
@@ -54,13 +73,16 @@ object HostController {
 
     val state: HostState
         get() = when {
+            request != null -> if (request?.approved == true) HostState.ConsentNeeded else HostState.ApprovalNeeded
             peer?.isConnected == true -> HostState.Connected
             peer != null -> HostState.Connecting
-            pendingCaller != null -> HostState.ConsentNeeded
             !signalingOnline -> HostState.Offline
             isSharing -> HostState.Waiting
             else -> HostState.Ready
         }
+
+    /** Code to compare while [state] is [HostState.ApprovalNeeded]. */
+    val approvalCode: String? get() = request?.takeUnless { it.approved }?.code
 
     fun isOwnTicket(other: SessionTicket) = other.token == tickets.currentToken
 
@@ -79,7 +101,8 @@ object HostController {
 
     private fun goOffline() {
         closePeer(notify = true)
-        pendingCaller = null
+        request = null
+        approvedSource = null
         stopHousekeeping?.invoke()
         stopHousekeeping = null
         signaling?.close()
@@ -101,10 +124,36 @@ object HostController {
         notifyChanged()
     }
 
+    /** The user has compared the code and lets the supporter in. */
+    fun approve() {
+        val accepted = request?.takeUnless { it.approved } ?: return
+        accepted.approved = true
+        approvedSource = accepted.caller.source
+        if (isSharing) {
+            request = null
+            connect(accepted.caller)
+        } else {
+            answerRequest(accepted)
+            notifyChanged() // The activity now asks for the capture consent.
+        }
+    }
+
+    /** Turns the supporter away. Somebody unexpected has the link, so it must not be of use any longer. */
+    fun reject() {
+        rejectRequest()
+        renewTicket()
+    }
+
     fun declineConsent() {
-        pendingCaller?.let { signaling?.send(it.source, SignalMessage(SignalKind.Bye, it.connection)) }
-        pendingCaller = null
+        // A supporter who is still waiting to be let in is not affected.
+        if (request?.approved == true) rejectRequest()
         notifyChanged()
+    }
+
+    private fun rejectRequest() {
+        request?.caller?.let { signaling?.send(it.source, SignalMessage(SignalKind.Bye, it.connection)) }
+        request = null
+        approvedSource = null
     }
 
     /** Called by [HostService] once it runs in the foreground, as Android requires for capturing. */
@@ -116,9 +165,9 @@ object HostController {
         capture = ScreenCapture(projectionGrant, ::stopSharing)
         if (cpuLock == null) cpuLock = acquireLock(PowerManager.PARTIAL_WAKE_LOCK)
         tickets.extend()
-        pendingCaller?.let {
-            pendingCaller = null
-            connect(it)
+        request?.takeIf { it.approved }?.let {
+            request = null
+            connect(it.caller)
         }
         notifyChanged()
     }
@@ -127,6 +176,7 @@ object HostController {
     fun stopSharing() {
         val running = capture ?: return
         closePeer(notify = true)
+        approvedSource = null
         capture = null
         running.stop()
         cpuLock?.release()
@@ -142,7 +192,10 @@ object HostController {
         notifyChanged()
     }
 
-    private fun notifyChanged() = listeners.toList().forEach { it() }
+    private fun notifyChanged() {
+        if (approvalCode == null) Notifications.cancelApproval()
+        listeners.toList().forEach { it() }
+    }
 
     private class SignalingEvents : SignalingClient.Listener {
         // Events of a client that was closed in the meantime are dropped.
@@ -168,8 +221,8 @@ object HostController {
             SignalKind.Join -> onJoin(from)
             SignalKind.Bye -> when (from) {
                 caller -> closePeer(notify = false)
-                pendingCaller -> {
-                    pendingCaller = null
+                request?.caller -> {
+                    request = null
                     notifyChanged()
                 }
             }
@@ -186,14 +239,31 @@ object HostController {
             // An interrupted connection is probably the same supporter whose app was restarted.
             peer?.interruptedForMs == 0L && from.source != caller?.source ->
                 signaling?.send(from.source, SignalMessage(SignalKind.Busy, from.connection))
-            isSharing -> connect(from)
-            else -> {
-                pendingCaller = from
-                signaling?.send(from.source, SignalMessage(SignalKind.Pending, from.connection))
-                notifyChanged()
-            }
+            isSharing && from.source == approvedSource -> connect(from)
+            else -> onRequest(from)
         }
     }
+
+    private fun onRequest(from: Caller) {
+        val current = request
+        if (current != null && current.caller.source != from.source) {
+            signaling?.send(from.source, SignalMessage(SignalKind.Busy, from.connection))
+            return
+        }
+        val pending = current ?: Request(from).also { request = it }
+        pending.caller = from
+        pending.lastSeen = SystemClock.elapsedRealtime()
+        answerRequest(pending)
+        if (current == null) {
+            notifyChanged()
+            if (!MainActivity.isVisible) ApprovalActivity.openFromBackground(pending.code)
+        }
+    }
+
+    private fun answerRequest(pending: Request) = signaling?.send(
+        pending.caller.source,
+        SignalMessage(SignalKind.Pending, pending.caller.connection, code = pending.code.takeUnless { pending.approved }),
+    )
 
     private fun connect(newCaller: Caller) {
         val video = capture?.track ?: return
@@ -243,6 +313,14 @@ object HostController {
         peer?.let {
             if (it.negotiatingForMs > NEGOTIATION_TIMEOUT_MS || it.interruptedForMs > INTERRUPTION_TIMEOUT_MS)
                 closePeer(notify = false)
+        }
+        request?.let {
+            val left = SystemClock.elapsedRealtime() - it.lastSeen > REQUEST_TIMEOUT_MS
+            // Asking for a newcomer is pointless once an interrupted session has recovered.
+            if (left || peer?.interruptedForMs == 0L) {
+                request = null
+                notifyChanged()
+            }
         }
         if (peer?.isConnected == true) {
             tickets.extend()

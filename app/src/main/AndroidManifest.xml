@@ -62,6 +62,15 @@
             </intent-filter>
         </activity>
 
+        <!-- A task of its own, so that answering leads back to the app that was in front. -->
+        <activity
+            android:name=".host.ApprovalActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/QuestionTheme" />
+
         <activity
             android:name=".supporter.SupporterActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"

@@ -32,6 +32,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.BarcodeFormat
 import io.github.sarrdai.familysupport.core.SessionTicket
+import io.github.sarrdai.familysupport.host.ApprovalActivity
 import io.github.sarrdai.familysupport.host.HostController
 import io.github.sarrdai.familysupport.host.HostService
 import io.github.sarrdai.familysupport.host.HostState
@@ -117,6 +118,7 @@ class MainActivity : Activity() {
             when (current) {
                 HostState.Offline -> R.string.state_offline
                 HostState.Ready -> R.string.state_ready
+                HostState.ApprovalNeeded -> R.string.state_approval
                 HostState.ConsentNeeded -> R.string.state_consent
                 HostState.Waiting -> R.string.state_waiting
                 HostState.Connecting -> R.string.state_connecting
@@ -141,6 +143,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.new_link).visibility = inviting
         stopButton.visibility = if (HostController.isSharing) View.VISIBLE else View.GONE
         controlPanel.visibility = if (RemoteControlService.instance == null) View.VISIBLE else View.GONE
+        if (current == HostState.ApprovalNeeded && !ApprovalActivity.isShown) startActivity(ApprovalActivity.intent(this))
         if (current == HostState.ConsentNeeded) requestCaptureConsent()
     }
 

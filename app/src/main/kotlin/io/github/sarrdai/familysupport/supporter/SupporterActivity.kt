@@ -151,7 +151,7 @@ class SupporterActivity : Activity() {
         if (!SupporterController.isActive) {
             attach(null)
             if (!isFinishing) {
-                Toast.makeText(this, R.string.sup_ended, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, if (SupporterController.wasRejected) R.string.sup_rejected else R.string.sup_ended, Toast.LENGTH_LONG).show()
                 finish()
             }
             return
@@ -160,6 +160,10 @@ class SupporterActivity : Activity() {
         val state = SupporterController.state
         val connected = state == SupporterState.Connected
         status.setText(state.text)
+        findViewById<TextView>(R.id.code).run {
+            text = SupporterController.approvalCode
+            visibility = if (state == SupporterState.Approval) View.VISIBLE else View.GONE
+        }
         statusPanel.visibility = if (connected) View.GONE else View.VISIBLE
         notice.visibility = if (connected && !SupporterController.controlEnabled) View.VISIBLE else View.GONE
     }

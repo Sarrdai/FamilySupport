@@ -5,6 +5,7 @@ const STATUS = {
   signaling: 'Vermittlungsserver wird kontaktiert …',
   joining: 'Verbindung wird aufgebaut …',
   unavailable: 'Das andere Gerät ist nicht erreichbar.\nIst FamilySupport dort geöffnet? Möglicherweise ist der Link abgelaufen.',
+  approval: 'Nenne diesen Code am Telefon. Auf dem anderen Gerät muss derselbe Code angenommen werden.',
   pending: 'Auf dem anderen Gerät muss jetzt die Bildschirmfreigabe bestätigt werden …',
   busy: 'Das andere Gerät ist bereits verbunden. Neuer Versuch läuft …',
   noRoute: 'Direkte Verbindung noch nicht möglich. Neuer Versuch läuft …\nAm besten auf beiden Geräten WLAN verwenden.',
@@ -101,10 +102,13 @@ function render() {
   if (video.srcObject !== session.stream) video.srcObject = session.stream;
   $('status_panel').hidden = session.connected;
   if (!session.connected) $('status').textContent = STATUS[session.state];
+  $('code').hidden = session.state !== 'approval';
+  $('code').textContent = session.code ?? '';
   $('notice').hidden = !session.connected || session.controlEnabled;
 }
 
 function leave() {
+  const { rejected } = session;
   session = null;
   recorder.cancel();
   video.srcObject = null;
@@ -116,7 +120,7 @@ function leave() {
   stage.hidden = true;
   $('start').hidden = false;
   showInvitation();
-  toast('Die Sitzung wurde beendet.');
+  toast(rejected ? 'Die Anfrage wurde abgelehnt. Bitte lass dir einen neuen Link schicken.' : 'Die Sitzung wurde beendet.');
 }
 
 const press = key => session?.send({ kind: 'key', key });
