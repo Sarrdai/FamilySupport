@@ -23,7 +23,8 @@ body {
   font: 16px/1.45 "Google Sans Text", Roboto, system-ui, sans-serif;
 }
 h1, h2 { color: var(--text); font-weight: 400; line-height: 1.2; margin: 0; }
-h1 { font-size: 32px; margin: 0 8px 20px; }
+h1 { display: flex; align-items: center; gap: 12px; font-size: 32px; margin: 0 8px 20px; }
+h1 img { flex: none; }
 h2 { font-size: 22px; }
 p { margin: 6px 0 0; }
 
